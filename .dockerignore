@@ -1,0 +1,8 @@
+.git
+**/__pycache__
+**/.venv
+# Local frontend build output — the image rebuilds this in the frontend stage.
+backend/app/frontend
+frontend/dist
+frontend/node_modules
+node_modules

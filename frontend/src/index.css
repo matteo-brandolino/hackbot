@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/* ===========================================================================
+   Interchange — "Transit map" dark world
+   A dense, inspector-centric recon console. Dark navy base; each functional
+   area is a coloured transit line, endpoints are stops. Humanist grotesk for
+   signage, mono for paths and payloads. See the design-direction memory and
+   .impeccable/mocks/decision/model-pick.html (approved composition).
+   =========================================================================== */
+
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  /* Surfaces, back-to-front */
+  --bg-center: #0b101c; /* inspector (the protagonist) */
+  --bg: #0e1320; /* app base */
+  --bg-rail: #111728; /* left rail + right notes */
+  --bg-header: #121829;
+  --bg-elev: #1b2338; /* chips, panels */
+  --bg-elev-2: #223049;
+  --hair: #1b2338; /* hairline borders */
+  --hair-strong: #26324c;
+
+  /* Ink — tinted from the navy hue, never flat gray */
+  --ink: #f1f5fb; /* strongest (titles) */
+  --ink-body: #cdd6e6; /* body */
+  --ink-dim: #93a1c2; /* secondary (>=4.5:1 on --bg) */
+  --ink-faint: #7d8cac; /* tertiary / signage labels */
+
+  /* Transit lines / semantic accents */
+  --amber: #f2b134; /* brand + Authentication line + primary action */
+  --amber-deep: #201603; /* ink on amber */
+  --amber-wash: #191406; /* amber-tinted surface */
+  --green: #35b36b; /* in-scope + confirmed human note + OK */
+  --green-wash: #0f2016;
+  --pink: #e0559b; /* Profile line */
+  --blue: #4a9fed; /* Search line */
+  --red: #e5584d; /* out-of-scope + Admin line + destructive */
+
+  --shadow-lift:
+    0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-press: 0 6px 16px -8px rgba(242, 177, 52, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Themed browser surfaces */
+::selection {
+  background: rgba(242, 177, 52, 0.28);
+  color: var(--ink);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--hair-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #33425f;
+  background-clip: padding-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+}

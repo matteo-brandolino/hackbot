@@ -12,6 +12,8 @@ venv/
 node_modules/
 dist/
 .vite/
+# Built SPA served by the backend (produced by the frontend build stage)
+backend/app/frontend/
 
 # Env & secrets
 .env
