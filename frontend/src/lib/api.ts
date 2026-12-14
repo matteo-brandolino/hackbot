@@ -1,6 +1,11 @@
-import { queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
-import { ProjectsService, ScopeService } from "@/client"
+import {
+  BurpService,
+  ExchangesService,
+  ProjectsService,
+  ScopeService,
+} from "@/client"
 
 export const projectsQuery = queryOptions({
   queryKey: ["projects"],
@@ -20,6 +25,45 @@ export const scopeQuery = (projectId: string) =>
     queryKey: ["projects", projectId, "scope"],
     queryFn: async () =>
       (await ScopeService.readScope({ path: { project_id: projectId } })).data,
+  })
+
+/** Cheap for Burp: it never opens an approval dialog there. */
+export const burpQuery = queryOptions({
+  queryKey: ["burp"],
+  queryFn: async () => (await BurpService.readStatus()).data,
+  refetchInterval: 15_000,
+})
+
+const PAGE = 200
+
+export const exchangesQuery = (projectId: string) =>
+  infiniteQueryOptions({
+    queryKey: ["projects", projectId, "exchanges"],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      (
+        await ExchangesService.readExchanges({
+          path: { project_id: projectId },
+          query: { offset: pageParam, limit: PAGE },
+        })
+      ).data,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.length * PAGE
+      return loaded < last.count ? loaded : undefined
+    },
+  })
+
+export const exchangeQuery = (projectId: string, exchangeId: string) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "exchange", exchangeId],
+    queryFn: async () =>
+      (
+        await ExchangesService.readExchange({
+          path: { project_id: projectId, exchange_id: exchangeId },
+        })
+      ).data,
+    // Captured traffic never changes.
+    staleTime: Number.POSITIVE_INFINITY,
   })
 
 /** What went wrong, in words the hunter can act on. */

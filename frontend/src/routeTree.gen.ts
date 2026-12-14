@@ -10,53 +10,88 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ProjectsProjectIdIndexRouteImport } from './routes/projects.$projectId.index'
+import { Route as ProjectsProjectIdWorkspaceRouteImport } from './routes/projects.$projectId._workspace'
 import { Route as ProjectsProjectIdScopeRouteImport } from './routes/projects.$projectId.scope'
+import { Route as ProjectsProjectIdWorkspaceIndexRouteImport } from './routes/projects.$projectId._workspace.index'
+import { Route as ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport } from './routes/projects.$projectId._workspace.exchanges.$exchangeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
-  id: '/projects/$projectId/',
-  path: '/projects/$projectId/',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const ProjectsProjectIdWorkspaceRoute =
+  ProjectsProjectIdWorkspaceRouteImport.update({
+    id: '/projects/$projectId/_workspace',
+    path: '/projects/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ProjectsProjectIdScopeRoute = ProjectsProjectIdScopeRouteImport.update({
   id: '/projects/$projectId/scope',
   path: '/projects/$projectId/scope',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectIdWorkspaceIndexRoute =
+  ProjectsProjectIdWorkspaceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
+  } as any)
+const ProjectsProjectIdWorkspaceExchangesExchangeIdRoute =
+  ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport.update({
+    id: '/exchanges/$exchangeId',
+    path: '/exchanges/$exchangeId',
+    getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/projects/$projectId': typeof ProjectsProjectIdWorkspaceRouteWithChildren
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
-  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
-  '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/projects/$projectId/_workspace': typeof ProjectsProjectIdWorkspaceRouteWithChildren
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
-  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
+  '/projects/$projectId/_workspace/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/_workspace/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/projects/$projectId/scope' | '/projects/$projectId/'
+  fullPaths:
+    | '/'
+    | '/projects/$projectId'
+    | '/projects/$projectId/scope'
+    | '/projects/$projectId/'
+    | '/projects/$projectId/exchanges/$exchangeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/projects/$projectId/scope' | '/projects/$projectId'
-  id: '__root__' | '/' | '/projects/$projectId/scope' | '/projects/$projectId/'
+  to:
+    | '/'
+    | '/projects/$projectId/scope'
+    | '/projects/$projectId'
+    | '/projects/$projectId/exchanges/$exchangeId'
+  id:
+    | '__root__'
+    | '/'
+    | '/projects/$projectId/_workspace'
+    | '/projects/$projectId/scope'
+    | '/projects/$projectId/_workspace/'
+    | '/projects/$projectId/_workspace/exchanges/$exchangeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProjectsProjectIdWorkspaceRoute: typeof ProjectsProjectIdWorkspaceRouteWithChildren
   ProjectsProjectIdScopeRoute: typeof ProjectsProjectIdScopeRoute
-  ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,11 +103,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/projects/$projectId/': {
-      id: '/projects/$projectId/'
+    '/projects/$projectId/_workspace': {
+      id: '/projects/$projectId/_workspace'
       path: '/projects/$projectId'
-      fullPath: '/projects/$projectId/'
-      preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$projectId/scope': {
@@ -82,13 +117,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdScopeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$projectId/_workspace/': {
+      id: '/projects/$projectId/_workspace/'
+      path: '/'
+      fullPath: '/projects/$projectId/'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceIndexRouteImport
+      parentRoute: typeof ProjectsProjectIdWorkspaceRoute
+    }
+    '/projects/$projectId/_workspace/exchanges/$exchangeId': {
+      id: '/projects/$projectId/_workspace/exchanges/$exchangeId'
+      path: '/exchanges/$exchangeId'
+      fullPath: '/projects/$projectId/exchanges/$exchangeId'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport
+      parentRoute: typeof ProjectsProjectIdWorkspaceRoute
+    }
   }
 }
 
+interface ProjectsProjectIdWorkspaceRouteChildren {
+  ProjectsProjectIdWorkspaceIndexRoute: typeof ProjectsProjectIdWorkspaceIndexRoute
+  ProjectsProjectIdWorkspaceExchangesExchangeIdRoute: typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
+}
+
+const ProjectsProjectIdWorkspaceRouteChildren: ProjectsProjectIdWorkspaceRouteChildren =
+  {
+    ProjectsProjectIdWorkspaceIndexRoute: ProjectsProjectIdWorkspaceIndexRoute,
+    ProjectsProjectIdWorkspaceExchangesExchangeIdRoute:
+      ProjectsProjectIdWorkspaceExchangesExchangeIdRoute,
+  }
+
+const ProjectsProjectIdWorkspaceRouteWithChildren =
+  ProjectsProjectIdWorkspaceRoute._addFileChildren(
+    ProjectsProjectIdWorkspaceRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProjectsProjectIdWorkspaceRoute: ProjectsProjectIdWorkspaceRouteWithChildren,
   ProjectsProjectIdScopeRoute: ProjectsProjectIdScopeRoute,
-  ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

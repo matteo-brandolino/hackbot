@@ -46,9 +46,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     command: ["fastapi", "dev", "--host", "0.0.0.0"]
-    # Reach Burp's MCP server (host loopback 127.0.0.1:9876) via this alias.
-    # Burp must be bound to a non-loopback address for a container to connect.
-    # See README.md "Reaching Burp from the container".
+    # The host, where Burp runs. Docker Desktop defines this name by itself and
+    # reaches the host's loopback with it. See README.md "Reaching Burp".
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:

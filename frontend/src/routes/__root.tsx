@@ -3,6 +3,7 @@ import { Header } from "@/components/shell/Header"
 import "@/components/shell/shell.css"
 import "@/components/projects/projects.css"
 import "@/components/scope/scope.css"
+import "@/components/exchanges/exchanges.css"
 
 export const Route = createRootRoute({
   component: () => (

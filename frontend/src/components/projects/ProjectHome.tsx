@@ -71,44 +71,13 @@ function ScopeSummary({ projectId }: { projectId: string }) {
 }
 
 export function ProjectHome({ projectId }: { projectId: string }) {
-  const { data: project, error } = useQuery(projectQuery(projectId))
-
-  if (error) {
-    return (
-      <main className="page">
-        <div className="page-in">
-          <h1>This project can't be opened</h1>
-          <p className="lede">{errorMessage(error)}</p>
-          <Link to="/" className="btn confirm large">
-            See all projects
-          </Link>
-        </div>
-      </main>
-    )
-  }
-
+  const { data: project } = useQuery(projectQuery(projectId))
   return (
-    <div className="main">
-      <nav className="rail" aria-label="Functional areas">
-        <div className="railhead">Network · lines by function</div>
-        <p className="vacant">
-          No lines yet. The app's functional areas will run down this side once
-          there is Burp traffic to map.
-        </p>
-      </nav>
-      <main className="center home">
-        <div className="home-in">
-          <h1>{project?.name ?? " "}</h1>
-          <ScopeSummary projectId={projectId} />
-        </div>
-      </main>
-      <aside className="notes" aria-label="Notes">
-        <div className="nhead">Notes</div>
-        <p className="vacant">
-          Notes attach to lines, stops and requests. There is nothing to attach
-          one to yet.
-        </p>
-      </aside>
-    </div>
+    <main className="center home">
+      <div className="home-in">
+        <h1>{project?.name ?? "\u00a0"}</h1>
+        <ScopeSummary projectId={projectId} />
+      </div>
+    </main>
   )
 }

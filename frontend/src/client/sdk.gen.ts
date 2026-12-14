@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -166,6 +166,64 @@ export class ScopeService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class BurpService {
+    /**
+     * Read Status
+     *
+     * Whether Burp's MCP server answers. Never triggers an approval in Burp.
+     */
+    public static readStatus<ThrowOnError extends boolean = true>(options?: Options<burpReadStatusData, ThrowOnError>) {
+        return (options?.client ?? client).get<burpReadStatusResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/burp/status',
+            ...options
+        });
+    }
+}
+
+export class ExchangesService {
+    /**
+     * Sync
+     *
+     * Import Burp's proxy history into the project, skipping what it already has.
+     *
+     * Waits for as long as Burp's approval dialog stays open.
+     */
+    public static sync<ThrowOnError extends boolean = true>(options: Options<exchangesSyncData, ThrowOnError>) {
+        return (options.client ?? client).post<exchangesSyncResponses, exchangesSyncErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/exchanges/sync',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Exchanges
+     *
+     * List exchanges, newest first, without their content.
+     */
+    public static readExchanges<ThrowOnError extends boolean = true>(options: Options<exchangesReadExchangesData, ThrowOnError>) {
+        return (options.client ?? client).get<exchangesReadExchangesResponses, exchangesReadExchangesErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/exchanges/',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Exchange
+     *
+     * One exchange with its raw request and response.
+     */
+    public static readExchange<ThrowOnError extends boolean = true>(options: Options<exchangesReadExchangeData, ThrowOnError>) {
+        return (options.client ?? client).get<exchangesReadExchangeResponses, exchangesReadExchangeErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/exchanges/{exchange_id}',
+            ...options
         });
     }
 }

@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException
 from sqlmodel import Session
 
+from app.burp import BurpClient, get_burp
 from app.core.db import engine
 from app.llm import LLMClient, get_llm
 from app.models import Project
@@ -17,6 +18,7 @@ def get_db() -> Generator[Session]:
 
 SessionDep = Annotated[Session, Depends(get_db)]
 LLMDep = Annotated[LLMClient, Depends(get_llm)]
+BurpDep = Annotated[BurpClient, Depends(get_burp)]
 
 
 def get_project(session: SessionDep, project_id: uuid.UUID) -> Project:

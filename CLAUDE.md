@@ -8,7 +8,7 @@ Project state and decisions are tracked in local files, never assumed from conve
 
 - `PRODUCT.md` — durable product truth (users, purpose, principles, stack).
 - `.scratch/phase-1-foundation/spec.md` — the Phase 1 spec (problem, user stories, implementation & testing decisions, out-of-scope).
-- `.scratch/phase-1-foundation/issues/01..08-*.md` — the Phase 1 tickets (vertical slices, with blockers).
+- `.scratch/phase-1-foundation/issues/01..09-*.md` — the Phase 1 tickets (vertical slices, with blockers).
 - `docs/agents/*.md` — issue tracker, triage labels, and domain-doc conventions.
 - `.impeccable/mocks/decision/model-pick.html` — the confirmed UI composition reference ("Transit map" dark world).
 - This file (`CLAUDE.md`) — conventions and the roadmap below.
@@ -26,7 +26,7 @@ When a decision is made, record it in the relevant file before moving on; do not
 - Human-approved PoC/payload preparation (no auto-sending of attack traffic).
 
 **Phase 3 — Deepening (not yet speced).**
-- Custom Burp **Montoya extension** — only if a needed datum isn't exposed by the official MCP server.
+- Custom Burp **Montoya extension** — brought forward to Phase 1 (ticket 09): the official MCP server cuts messages at about 5,000 characters.
 - Automatic **scope import from the Intigriti API** (Phase 1 uses pasted rules).
 - **Collaborator / OOB** workflows (data reachable on Burp Pro).
 

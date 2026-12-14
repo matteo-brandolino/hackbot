@@ -4,6 +4,7 @@ import { Check, ChevronDown, Plus } from "lucide-react"
 import { useRef } from "react"
 import { ScopeStatus } from "@/components/scope/ScopeStatus"
 import { projectQuery, projectsQuery } from "@/lib/api"
+import { BurpSync } from "./BurpSync"
 
 function BrandMark() {
   return (
@@ -99,8 +100,8 @@ function ScopeChip({ projectId }: { projectId: string }) {
 
 export function Header() {
   const { projectId } = useParams({ strict: false })
-  return (
-    <header className="hdr">
+  const bar = (
+    <>
       <Link to="/" className="brand" aria-label="Interchange, all projects">
         <BrandMark />
         <span className="wordmark">
@@ -109,6 +110,12 @@ export function Header() {
       </Link>
       {projectId && <ProjectSwitcher projectId={projectId} />}
       {projectId && <ScopeChip projectId={projectId} />}
-    </header>
+    </>
+  )
+  if (!projectId) return <header className="hdr">{bar}</header>
+  return (
+    <BurpSync key={projectId} projectId={projectId}>
+      {bar}
+    </BurpSync>
   )
 }

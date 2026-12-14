@@ -6,10 +6,12 @@ Suite traffic over the official PortSwigger MCP server, reconstructs a navigable
 keeps human + AI notes attached to the exact evidence — all local-first and
 human-in-the-loop. See `PRODUCT.md` and `.scratch/phase-1-foundation/spec.md`.
 
-**Phase 1, up to ticket 02**: create projects and, optionally, give each one a
+**Phase 1, up to ticket 03**: create projects and, optionally, give each one a
 scope. Paste the program rules, let the local AI propose host and path patterns,
 correct them and confirm: only confirmed patterns take effect. Without a scope
-(e.g. a PortSwigger lab) nothing is marked in or out. No ingest / map / notes yet.
+(e.g. a PortSwigger lab) nothing is marked in or out. **Sync Burp** imports the
+proxy history, and each request opens with its raw request and response. No noise
+filter / map / notes yet.
 
 Scaffolded from the official [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)
 (MIT), trimmed to a local **no-auth** tool: no login/users/JWT/email, no
@@ -54,7 +56,7 @@ All config lives in `.env` (copy from `.env.example`). No secrets are committed.
 | `DATABASE_URL`      | Postgres DSN. In containers the host is `db`; locally `localhost`. |
 | `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible), used to extract scope.   |
 | `LLM_MODEL`         | Default local model.                                       |
-| `BURP_MCP_URL`      | Burp MCP server URL. Wired in a later ticket.              |
+| `BURP_MCP_URL`      | Burp MCP server URL (`http://host:port/mcp`).              |
 
 ### Reaching Ollama (LAN)
 
@@ -63,26 +65,30 @@ Ollama runs on the LAN at `http://192.168.1.97:11434`
 directly — **no special Docker networking is required**. Change `LLM_BASE_URL`
 in `.env` to point elsewhere.
 
-### Reaching Burp's MCP server (host loopback)
+### Reaching Burp's MCP server
 
-Burp's MCP server listens on the **host loopback**, `127.0.0.1:9876` (Streamable
-HTTP at `/mcp`), with Burp's native approval gating. A container cannot reach the
-host's `127.0.0.1`, so there are two supported options:
+1. In Burp, install **MCP Server** from the BApp Store and tick **Enabled** in its
+   `MCP` tab. Leave it on `127.0.0.1:9876`: do not expose it on the network.
+2. Open a project. The header says **Burp connected** within 15 seconds.
+3. Press **Sync Burp**. Burp asks whether to share the HTTP history: the sync waits
+   for your answer (up to 5 minutes). "Always Allow" skips the question next time.
 
-1. **Host-gateway alias (default, already wired).** The `backend` service
-   declares `extra_hosts: "host.docker.internal:host-gateway"`, and
-   `BURP_MCP_URL` defaults to `http://host.docker.internal:9876/mcp`. For this
-   to work, **bind Burp's MCP server to a non-loopback address** (e.g. `0.0.0.0`
-   or the host's LAN IP) in Burp's MCP settings, because a service bound only to
-   `127.0.0.1` inside the host is not reachable via the gateway.
-2. **Host networking.** Alternatively, run the backend with
-   `network_mode: host` (Linux) and set `BURP_MCP_URL=http://127.0.0.1:9876/mcp`.
-   This keeps Burp bound to loopback but gives the container the host's network
-   namespace. (Not enabled by default; add it to `compose.yml` if you
-   prefer this over option 1.)
+With Docker Desktop the container reaches the host's loopback through
+`host.docker.internal` (the default `BURP_MCP_URL`). Burp only accepts local host
+names, so the client presents itself as `localhost`. With native Docker Engine on
+Linux that name leads to the Docker bridge instead: run the backend with
+`network_mode: host` and `BURP_MCP_URL=http://127.0.0.1:9876/mcp`. To use another
+port, change `BURP_MCP_URL` in `.env`.
 
-Burp integration is **not wired in this ticket** — this is setup documentation
-for the ingest ticket.
+**Limits of the official server.** It sends about 5,000 characters per exchange:
+longer messages are stored cut, and marked as incomplete in the UI. It does not
+send the time, the port or whether it was HTTPS.
+
+**Without Burp**, a stand-in with invented traffic listens on the same port:
+
+```bash
+cd backend && uv run python -m tests.fake_burp
+```
 
 ## Local development (without Docker)
 

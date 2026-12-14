@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import String
+from sqlalchemy import Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -129,6 +129,89 @@ class ScopeCheckResult(SQLModel):
     verdict: Verdict
     # The rule that decided, when one did. None: the target is not listed.
     pattern: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Exchange: one request and its response, as captured by Burp.
+# ---------------------------------------------------------------------------
+
+
+class ExchangeBase(SQLModel):
+    method: str
+    host: str
+    path: str
+    status: int | None
+    media_type: str
+    # The source cut the message: what is stored is incomplete.
+    request_truncated: bool
+    response_truncated: bool
+    # The comment written on the item in Burp.
+    comment: str
+
+
+class Exchange(ExchangeBase, table=True):
+    __table_args__ = (
+        UniqueConstraint("project_id", "position"),
+        Index("ix_exchange_project_digest", "project_id", "digest"),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    project_id: uuid.UUID = Field(foreign_key="project.id", ondelete="CASCADE")
+    # Order of arrival within the project.
+    position: int
+    synced_at: datetime = Field(default_factory=get_datetime_utc)
+    # Hash of request + response, to recognise what was already imported.
+    digest: bytes
+
+
+class ExchangeContent(SQLModel, table=True):
+    """The raw messages, apart from the record so that lists stay light.
+
+    Bytes and not text: traffic may hold NUL, which Postgres text refuses.
+    """
+
+    __tablename__ = "exchange_content"
+
+    exchange_id: uuid.UUID = Field(
+        foreign_key="exchange.id", ondelete="CASCADE", primary_key=True
+    )
+    request: bytes
+    response: bytes | None
+
+
+class ExchangeSummary(ExchangeBase):
+    id: uuid.UUID
+    position: int
+
+
+class ExchangesPublic(SQLModel):
+    data: list[ExchangeSummary]
+    count: int
+
+
+class ExchangeDetail(ExchangeSummary):
+    synced_at: datetime
+    request: str
+    response: str | None
+
+
+class SyncResult(SQLModel):
+    received: int
+    added: int
+    # Items Burp sent in a form that could not be read.
+    unreadable: int
+
+
+class BurpState(StrEnum):
+    connected = "connected"
+    unreachable = "unreachable"
+    error = "error"
+
+
+class BurpStatus(SQLModel):
+    state: BurpState
+    url: str
+    detail: str | None = None
 
 
 class Message(SQLModel):

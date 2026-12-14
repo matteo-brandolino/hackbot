@@ -2,15 +2,21 @@
    center = request/response inspector (protagonist), right = notes. */
 
 .app {
-  display: grid;
-  grid-template-rows: 56px minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   overflow: hidden;
+}
+/* Whatever the route renders fills what the header leaves. */
+.app > :last-child {
+  flex: 1;
+  min-height: 0;
 }
 
 /* ----- Header --------------------------------------------------------- */
 .hdr {
+  flex: none;
+  height: 56px;
   display: flex;
   align-items: center;
   gap: 18px;

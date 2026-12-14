@@ -5,9 +5,147 @@ export type ClientOptions = {
 };
 
 /**
+ * BurpState
+ */
+export type BurpState = 'connected' | 'unreachable' | 'error';
+
+/**
+ * BurpStatus
+ */
+export type BurpStatus = {
+    state: BurpState;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Detail
+     */
+    detail?: string | null;
+};
+
+/**
  * Classification
  */
 export type Classification = 'in_scope' | 'out_of_scope' | 'unclassified';
+
+/**
+ * ExchangeDetail
+ */
+export type ExchangeDetail = {
+    /**
+     * Method
+     */
+    method: string;
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Status
+     */
+    status: number | null;
+    /**
+     * Media Type
+     */
+    media_type: string;
+    /**
+     * Request Truncated
+     */
+    request_truncated: boolean;
+    /**
+     * Response Truncated
+     */
+    response_truncated: boolean;
+    /**
+     * Comment
+     */
+    comment: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Synced At
+     */
+    synced_at: string;
+    /**
+     * Request
+     */
+    request: string;
+    /**
+     * Response
+     */
+    response: string | null;
+};
+
+/**
+ * ExchangeSummary
+ */
+export type ExchangeSummary = {
+    /**
+     * Method
+     */
+    method: string;
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Status
+     */
+    status: number | null;
+    /**
+     * Media Type
+     */
+    media_type: string;
+    /**
+     * Request Truncated
+     */
+    request_truncated: boolean;
+    /**
+     * Response Truncated
+     */
+    response_truncated: boolean;
+    /**
+     * Comment
+     */
+    comment: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Position
+     */
+    position: number;
+};
+
+/**
+ * ExchangesPublic
+ */
+export type ExchangesPublic = {
+    /**
+     * Data
+     */
+    data: Array<ExchangeSummary>;
+    /**
+     * Count
+     */
+    count: number;
+};
 
 /**
  * HTTPValidationError
@@ -193,6 +331,24 @@ export type ScopeRuleInput = {
      */
     pattern: string;
     classification: Classification;
+};
+
+/**
+ * SyncResult
+ */
+export type SyncResult = {
+    /**
+     * Received
+     */
+    received: number;
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Unreadable
+     */
+    unreadable: number;
 };
 
 /**
@@ -496,3 +652,122 @@ export type scopeCheckUrlResponses = {
 };
 
 export type scopeCheckUrlResponse = scopeCheckUrlResponses[keyof scopeCheckUrlResponses];
+
+export type burpReadStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/burp/status';
+};
+
+export type burpReadStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: BurpStatus;
+};
+
+export type burpReadStatusResponse = burpReadStatusResponses[keyof burpReadStatusResponses];
+
+export type exchangesSyncData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/exchanges/sync';
+};
+
+export type exchangesSyncErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type exchangesSyncError = exchangesSyncErrors[keyof exchangesSyncErrors];
+
+export type exchangesSyncResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncResult;
+};
+
+export type exchangesSyncResponse = exchangesSyncResponses[keyof exchangesSyncResponses];
+
+export type exchangesReadExchangesData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/projects/{project_id}/exchanges/';
+};
+
+export type exchangesReadExchangesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type exchangesReadExchangesError = exchangesReadExchangesErrors[keyof exchangesReadExchangesErrors];
+
+export type exchangesReadExchangesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExchangesPublic;
+};
+
+export type exchangesReadExchangesResponse = exchangesReadExchangesResponses[keyof exchangesReadExchangesResponses];
+
+export type exchangesReadExchangeData = {
+    body?: never;
+    path: {
+        /**
+         * Exchange Id
+         */
+        exchange_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/exchanges/{exchange_id}';
+};
+
+export type exchangesReadExchangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type exchangesReadExchangeError = exchangesReadExchangeErrors[keyof exchangesReadExchangeErrors];
+
+export type exchangesReadExchangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExchangeDetail;
+};
+
+export type exchangesReadExchangeResponse = exchangesReadExchangeResponses[keyof exchangesReadExchangeResponses];

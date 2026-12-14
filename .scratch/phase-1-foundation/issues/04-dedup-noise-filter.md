@@ -17,3 +17,10 @@
 ## Open question (decide before implementing)
 
 Traffic dropped as out-of-scope is not re-imported by an incremental sync if the scope is widened later, which conflicts with recomputing marks on scope edits. Options: keep out-of-scope exchanges and hide them, or offer a full re-sync.
+
+## Notes from ticket 03
+
+- Sync already skips messages the project has, by comparing them whole. This ticket replaces that with the dedup key.
+- A request synced before its response arrived is stored again, with the response, by the next sync. The dedup must merge the two.
+- The official server gives no id or time: "last-seen position" can only be an offset, which is meaningless after Burp's history is cleared or another Burp project is opened.
+- `body_hash` of a cut message covers only the part received.
