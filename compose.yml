@@ -3,6 +3,9 @@ services:
   db:
     image: postgres:18
     restart: always
+    # Loopback only: the app has no auth and holds target traffic.
+    ports:
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
       interval: 10s
@@ -40,6 +43,9 @@ services:
         restart: true
       prestart:
         condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: ["fastapi", "dev", "--host", "0.0.0.0"]
     # Reach Burp's MCP server (host loopback 127.0.0.1:9876) via this alias.
     # Burp must be bound to a non-loopback address for a container to connect.
     # See README.md "Reaching Burp from the container".
@@ -51,6 +57,7 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://192.168.1.97:11434}
       LLM_MODEL: ${LLM_MODEL:-huihui_ai/Qwen3.8-abliterated:latest}
       BURP_MCP_URL: ${BURP_MCP_URL:-http://host.docker.internal:9876/mcp}
+      FASTAPI_ENV: "development"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
       interval: 10s
@@ -59,6 +66,20 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    develop:
+      watch:
+        - path: ./backend
+          action: sync
+          target: /app/backend
+          ignore:
+            - .venv
+        - path: ./backend/pyproject.toml
+          action: rebuild
+        - path: ./frontend
+          action: rebuild
+          ignore:
+            - node_modules
+            - dist
 
 volumes:
   app-db-data:

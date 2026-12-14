@@ -14,3 +14,12 @@
 - [ ] Graceful error if Burp MCP is unreachable (clear message, app still usable).
 - [ ] UI designed with the `impeccable` skill in the Transit-map world (inspector-centric center pane).
 - [ ] Runnable/verifiable by hand; tests green (ingest tested against a fake Burp MCP server with recorded history fixtures).
+
+## To verify: how the container reaches Burp (noted 2026-12-14)
+
+- The dev machine runs Docker Desktop (context `desktop-linux`). Inside the backend container `host.docker.internal` already resolves, so `extra_hosts` in `compose.yml` is likely redundant here (native Docker Engine on Linux needs it).
+- Docker Desktop normally forwards `host.docker.internal` to services bound to the host loopback, so Burp may stay on `127.0.0.1:9876`. **Not tested:** nothing was listening on port 9876 during the check (`curl` from the container exited 7).
+- With Burp's MCP server running on `127.0.0.1:9876`, run:
+  `docker compose exec backend curl -i -m 5 http://host.docker.internal:9876/mcp`
+  Any HTTP response means the container reaches Burp.
+- If it does, fix the README section "Reaching Burp's MCP server", which says to bind Burp to a non-loopback address (and suggests host networking).

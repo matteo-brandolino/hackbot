@@ -36,8 +36,8 @@ Then open <http://localhost:8000>. The backend serves both the API and the SPA.
 
 - Health check: <http://localhost:8000/api/v1/utils/health-check/> → `true`
 - API docs: <http://localhost:8000/docs>
-- Postgres is published on `localhost:5432` for local tooling (see
-  `compose.override.yml`).
+- Postgres is published on `localhost:5432` for local tooling. Both ports listen
+  on `127.0.0.1` only (see `compose.yml`).
 
 `docker compose up` runs, in order: `db` (waits for healthy) → `prestart`
 (`alembic upgrade head`, then exits) → `backend` (waits for prestart to finish,
@@ -78,7 +78,7 @@ host's `127.0.0.1`, so there are two supported options:
 2. **Host networking.** Alternatively, run the backend with
    `network_mode: host` (Linux) and set `BURP_MCP_URL=http://127.0.0.1:9876/mcp`.
    This keeps Burp bound to loopback but gives the container the host's network
-   namespace. (Not enabled by default; add it to a compose override if you
+   namespace. (Not enabled by default; add it to `compose.yml` if you
    prefer this over option 1.)
 
 Burp integration is **not wired in this ticket** — this is setup documentation
@@ -91,8 +91,9 @@ running (`docker compose up -d db`):
 
 ```bash
 # Backend
+cd backend
 uv sync
-cd backend && uv run bash scripts/prestart.sh   # alembic upgrade head
+uv run bash scripts/prestart.sh                   # alembic upgrade head
 uv run fastapi dev                                # http://localhost:8000
 
 # Frontend (separate terminal, hot reload on :5173, proxied to the API)
@@ -101,13 +102,15 @@ cd frontend && bun install && bun run dev
 
 ## Tests
 
-Backend tests drive the real FastAPI app against the test Postgres (the single
-integration seam; external systems are faked in later tickets).
+Backend tests drive the real FastAPI app against Postgres (the single
+integration seam; external systems are faked in later tickets). They use their
+own database, named after the app's one plus `_test` (`app_test`), which the
+test run creates and migrates. The app's data is not touched.
 
 ```bash
 cd backend && uv run pytest
 # or inside the container:
-docker compose exec backend bash -c "cd /app/backend && uv run pytest"
+docker compose exec backend bash -c "uv run pytest"
 ```
 
 ## Regenerating the frontend API client
