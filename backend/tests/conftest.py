@@ -1,6 +1,9 @@
+import json
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -33,19 +36,53 @@ def _use_test_database() -> None:
 _use_test_database()
 
 from app.core.db import engine  # noqa: E402
+from app.llm import LLMClient, get_llm  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Item  # noqa: E402
+from app.models import Project  # noqa: E402
 
 
-@pytest.fixture(scope="session", autouse=True)
-def db() -> Generator[Session]:
+class FakeLLM:
+    """OpenAI-compatible endpoint with a canned answer, at the HTTP level."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.content: str = '{"patterns": []}'
+        self.finish_reason = "stop"
+        self.status = 200
+        self.offline = False
+
+    def propose(self, *patterns: tuple[str, str]) -> None:
+        items = [{"pattern": p, "classification": c} for p, c in patterns]
+        self.content = json.dumps({"patterns": items})
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        if self.offline:
+            raise httpx.ConnectError("connection refused", request=request)
+        assert request.url.path == "/v1/chat/completions"
+        self.requests.append(json.loads(request.content))
+        message = {"role": "assistant", "content": self.content}
+        choice = {"message": message, "finish_reason": self.finish_reason}
+        return httpx.Response(self.status, json={"choices": [choice]})
+
+
+@pytest.fixture(autouse=True)
+def clean_database() -> Generator[None]:
+    yield
     with Session(engine) as session:
-        yield session
-        session.execute(delete(Item))
+        session.execute(delete(Project))
         session.commit()
 
 
-@pytest.fixture(scope="module")
-def client() -> Generator[TestClient]:
+@pytest.fixture
+def llm() -> FakeLLM:
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(llm: FakeLLM) -> Generator[TestClient]:
+    app.dependency_overrides[get_llm] = lambda: LLMClient(
+        "http://llm.test", "test-model", transport=httpx.MockTransport(llm.handle)
+    )
     with TestClient(app) as c:
         yield c
+    app.dependency_overrides.clear()

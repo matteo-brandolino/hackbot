@@ -1,0 +1,5 @@
+# Generated files: committed (the build needs the client), but collapsed in
+# GitHub diffs and excluded from language stats. See README "Regenerating the
+# frontend API client".
+frontend/src/client/** linguist-generated=true
+frontend/src/routeTree.gen.ts linguist-generated=true

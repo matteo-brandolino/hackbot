@@ -11,10 +11,16 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import "./index.css"
+import { client } from "./client/client.gen"
 import { routeTree } from "./routeTree.gen"
 
+// The backend serves this page, so the API is on the same origin.
+client.setConfig({ baseURL: "" })
+
 // Single-user, local, no-auth tool: no token injection, no 401/403 redirect.
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1 } },
+})
 
 const router = createRouter({ routeTree })
 declare module "@tanstack/react-router" {

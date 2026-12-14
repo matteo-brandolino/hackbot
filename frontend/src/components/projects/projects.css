@@ -1,0 +1,248 @@
+/* Project list: every project is a stop on one line. */
+.page {
+  overflow-y: auto;
+  background: var(--bg-center);
+}
+.page-in {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+}
+.page h1,
+.home h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.page .lede {
+  margin-top: 10px;
+}
+.page .lede + .btn {
+  margin-top: 22px;
+}
+
+.create {
+  margin-top: 28px;
+}
+.create label,
+.check label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-body);
+}
+.create-row {
+  display: flex;
+  gap: 10px;
+}
+.create-row .btn {
+  flex: none;
+}
+
+.page .skeleton {
+  margin-top: 36px;
+}
+
+.pline {
+  position: relative;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pstop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding-left: 34px;
+}
+/* The line runs through the middle of each stop and ends at the last ones. */
+.pstop::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--amber);
+}
+.pstop:first-child::before {
+  top: 50%;
+}
+.pstop:last-child::before {
+  bottom: 50%;
+}
+.pstop::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--bg-center);
+  border: 4px solid var(--amber);
+  transition: background 0.16s ease-out;
+}
+.pstop:has(a:hover)::after,
+.pstop:has(a:focus-visible)::after {
+  background: var(--amber);
+}
+.pstop > a {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+}
+.pstop > a:hover {
+  background: var(--bg-rail);
+}
+.pstop-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pstop-date {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+.pstop.asking p {
+  flex: 1;
+  margin: 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.pstop.asking strong {
+  color: var(--ink);
+}
+.pstop.asking .btn {
+  flex: none;
+}
+.pstop.asking::after {
+  border-color: var(--red);
+}
+
+/* Project home: the inspector pane before there is traffic to inspect. */
+.home {
+  display: block;
+  overflow-y: auto;
+}
+.home-in {
+  max-width: 760px;
+  padding: 34px 36px 56px;
+}
+.block {
+  margin-top: 30px;
+}
+.block h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.block > p {
+  margin: 8px 0 18px;
+  max-width: 62ch;
+  color: var(--ink-dim);
+  text-wrap: pretty;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 26px;
+  margin-top: 26px;
+}
+.group h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.group.in_scope h3 {
+  color: var(--green);
+}
+.group.out_of_scope h3 {
+  color: #ff8579;
+}
+.group.unclassified h3 {
+  color: var(--ink-dim);
+}
+.group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.check-answer {
+  min-height: 34px;
+  padding-top: 10px;
+}
+.check-answer p {
+  margin: 0;
+}
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.verdict code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.verdict.in_scope > svg,
+.verdict.in_scope strong {
+  color: var(--green);
+}
+.verdict.out_of_scope > svg,
+.verdict.out_of_scope strong {
+  color: #ff8579;
+}
+
+@media (max-width: 760px) {
+  .page-in {
+    padding: 32px 16px 48px;
+  }
+  .home-in {
+    padding: 24px 16px 40px;
+  }
+  .pstop > a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .pstop > a .zone {
+    justify-self: start;
+  }
+  .pstop.asking,
+  .create .create-row {
+    flex-wrap: wrap;
+  }
+}

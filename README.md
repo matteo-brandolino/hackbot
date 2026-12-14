@@ -6,10 +6,10 @@ Suite traffic over the official PortSwigger MCP server, reconstructs a navigable
 keeps human + AI notes attached to the exact evidence — all local-first and
 human-in-the-loop. See `PRODUCT.md` and `.scratch/phase-1-foundation/spec.md`.
 
-This is **Phase 1, ticket 01**: the trimmed scaffold. `docker compose up` brings
-up Postgres + a FastAPI backend that serves the built React/Vite frontend, and
-the browser shows the empty 3-pane "Transit map" shell with placeholder content.
-No projects / ingest / map / notes yet — just the shell and the plumbing.
+**Phase 1, up to ticket 02**: create projects and, optionally, give each one a
+scope. Paste the program rules, let the local AI propose host and path patterns,
+correct them and confirm: only confirmed patterns take effect. Without a scope
+(e.g. a PortSwigger lab) nothing is marked in or out. No ingest / map / notes yet.
 
 Scaffolded from the official [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)
 (MIT), trimmed to a local **no-auth** tool: no login/users/JWT/email, no
@@ -52,7 +52,7 @@ All config lives in `.env` (copy from `.env.example`). No secrets are committed.
 | ------------------- | ---------------------------------------------------------- |
 | `POSTGRES_PASSWORD` | Postgres password (used to build `DATABASE_URL`).          |
 | `DATABASE_URL`      | Postgres DSN. In containers the host is `db`; locally `localhost`. |
-| `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible). Wired in a later ticket. |
+| `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible), used to extract scope.   |
 | `LLM_MODEL`         | Default local model.                                       |
 | `BURP_MCP_URL`      | Burp MCP server URL. Wired in a later ticket.              |
 

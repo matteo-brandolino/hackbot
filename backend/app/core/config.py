@@ -21,8 +21,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Bug Bounty HackBot"
     DATABASE_URL: PostgresDsn
 
-    # Local LLM (Ollama, OpenAI-compatible surface). Wired in a later ticket;
-    # recorded here so the single-user config lives in one place.
+    # Local LLM (Ollama, OpenAI-compatible surface).
     LLM_BASE_URL: str = "http://192.168.1.97:11434"
     LLM_MODEL: str = "huihui_ai/Qwen3.8-abliterated:latest"
 
