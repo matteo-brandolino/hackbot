@@ -1,6 +1,8 @@
 """Read the few facts a list needs from a raw HTTP message. Never raises:
 captured traffic can be malformed or cut short."""
 
+import codecs
+import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -36,6 +38,31 @@ def summarize_request(raw: str) -> RequestSummary:
             host = host or parts.netloc
             path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
     return RequestSummary(method=method, host=host.lower(), path=path)
+
+
+def head_text(raw: bytes) -> str:
+    """The start line and headers, with some body: enough for a summary."""
+    return raw[:65536].decode(errors="replace")
+
+
+def readable(raw: bytes, *, cut: bool) -> tuple[str, int | None]:
+    """The message as text. If its body is not text, the head and the body's size."""
+    head, separator, body = raw.partition(b"\r\n\r\n")
+    top = (head + separator).decode(errors="replace")
+    if not body:
+        return top, None
+    _, headers = _head(top)
+    charset = re.search(r"charset=\"?([\w-]+)", headers.get("content-type", ""))
+    for name in (charset[1] if charset else "utf-8", "utf-8"):
+        try:
+            # A message cut inside a character is still text.
+            decoder = codecs.getincrementaldecoder(name)()
+            return top + decoder.decode(body, final=not cut), None
+        except LookupError, ValueError:
+            pass
+    if re.search(rb"[\x00-\x08\x0e-\x1f]", body):
+        return top, len(body)
+    return top + body.decode("latin-1"), None
 
 
 def summarize_response(raw: str) -> tuple[int | None, str]:

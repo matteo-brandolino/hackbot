@@ -1,42 +1,67 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Scissors } from "lucide-react"
+import { FileDigit, Scissors } from "lucide-react"
+import { useState } from "react"
 import { errorMessage, exchangeQuery } from "@/lib/api"
 import { Status } from "./Status"
 
+/** Beyond this, laying out the text makes the page stall. */
+const SHOWN = 200_000
+
 /** The message as captured: only the header names are tinted. */
 function RawMessage({ raw }: { raw: string }) {
-  const text = raw.replace(/\r\n/g, "\n")
+  const [all, setAll] = useState(false)
+  const text = (all ? raw : raw.slice(0, SHOWN)).replace(/\r\n/g, "\n")
   const end = text.indexOf("\n\n")
   const head = end < 0 ? text : text.slice(0, end)
   const body = end < 0 ? "" : text.slice(end)
   const [start, ...headers] = head.split("\n")
   return (
-    <pre className="code raw">
-      <span className="start">{start}</span>
-      {headers.map((line, index) => {
-        const colon = line.indexOf(":")
-        return (
-          <span key={`${index}-${line}`}>
-            {"\n"}
-            <span className="hk">{line.slice(0, Math.max(colon, 0))}</span>
-            {line.slice(Math.max(colon, 0))}
-          </span>
-        )
-      })}
-      {body}
-    </pre>
+    <>
+      <pre className="code raw">
+        <span className="start">{start}</span>
+        {headers.map((line, index) => {
+          const colon = line.indexOf(":")
+          return (
+            <span key={`${index}-${line}`}>
+              {"\n"}
+              <span className="hk">{line.slice(0, Math.max(colon, 0))}</span>
+              {line.slice(Math.max(colon, 0))}
+            </span>
+          )
+        })}
+        {body}
+      </pre>
+      {!all && raw.length > SHOWN && (
+        <button
+          type="button"
+          className="btn ghost more"
+          onClick={() => setAll(true)}
+        >
+          Show all {raw.length.toLocaleString()} characters
+        </button>
+      )}
+    </>
   )
 }
+
+const size = (bytes: number) =>
+  bytes < 1024
+    ? `${bytes} bytes`
+    : bytes < 1024 ** 2
+      ? `${(bytes / 1024).toFixed(1)} KB`
+      : `${(bytes / 1024 ** 2).toFixed(1)} MB`
 
 function Pane({
   title,
   raw,
   cut,
+  binarySize,
 }: {
   title: string
   raw: string | null
-  cut: boolean
+  cut: "size" | "source" | null
+  binarySize: number | null
 }) {
   return (
     // Focusable so that the keyboard can scroll it.
@@ -47,8 +72,9 @@ function Pane({
         <p className="cut">
           <Scissors size={14} strokeWidth={2.25} aria-hidden="true" />
           <span>
-            Incomplete. Burp's MCP server sends about 5,000 characters per
-            exchange: open it in Burp to read the rest.
+            {cut === "size"
+              ? "Incomplete: this message is over 20 MB. Open it in Burp to read the rest."
+              : "Incomplete: Burp's MCP server sent only the first part. Load the HackBot Bridge extension in Burp and sync again to complete it."}
           </span>
         </p>
       )}
@@ -56,6 +82,12 @@ function Pane({
         <p className="quiet">No response had been captured at sync time.</p>
       ) : (
         <RawMessage raw={raw} />
+      )}
+      {binarySize !== null && (
+        <p className="binary">
+          <FileDigit size={15} strokeWidth={2.25} aria-hidden="true" />
+          Binary body, {size(binarySize)}. Open it in Burp to inspect it.
+        </p>
       )}
     </section>
   )
@@ -83,6 +115,8 @@ export function Inspector({
     )
   }
   if (!exchange) return <main className="center" aria-busy="true" />
+  // Only our extension knows the time, and it cuts nothing but huge messages.
+  const cause = exchange.captured_at ? "size" : "source"
 
   return (
     <main className="center">
@@ -102,9 +136,18 @@ export function Inspector({
         </h1>
         <p className="rsub">
           <Status code={exchange.status} />
-          <span>{exchange.host || "unknown host"}</span>
+          <span>
+            {exchange.secure !== null &&
+              (exchange.secure ? "https://" : "http://")}
+            {exchange.host || "unknown host"}
+          </span>
           {exchange.media_type && <span>{exchange.media_type}</span>}
-          <span>synced {new Date(exchange.synced_at).toLocaleString()}</span>
+          <span>
+            {exchange.captured_at ? "captured" : "synced"}{" "}
+            {new Date(
+              exchange.captured_at ?? exchange.synced_at,
+            ).toLocaleString()}
+          </span>
         </p>
         {exchange.comment && (
           <p className="rcomment">
@@ -116,12 +159,14 @@ export function Inspector({
         <Pane
           title="Request"
           raw={exchange.request}
-          cut={exchange.request_truncated}
+          cut={exchange.request_truncated ? cause : null}
+          binarySize={exchange.request_binary_size}
         />
         <Pane
           title="Response"
           raw={exchange.response}
-          cut={exchange.response_truncated}
+          cut={exchange.response_truncated ? cause : null}
+          binarySize={exchange.response_binary_size}
         />
       </div>
     </main>

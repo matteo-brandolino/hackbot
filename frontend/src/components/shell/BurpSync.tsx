@@ -24,14 +24,23 @@ function BurpStatus() {
   if (!burp && !error) return null
   const state = burp && !error ? burp.state : "error"
   const { label, icon: Icon } = STATES[state]
+  const viaMcp = !error && burp?.source === "mcp"
   return (
     <span
       className={`burp ${state}`}
       role="status"
-      title={error ? errorMessage(error) : (burp?.detail ?? burp?.url)}
+      title={
+        error
+          ? errorMessage(error)
+          : viaMcp
+            ? "Long messages arrive cut. Load the HackBot Bridge extension in Burp to get them whole."
+            : (burp?.detail ?? "Through the HackBot Bridge extension")
+      }
     >
       <Icon size={15} strokeWidth={2.25} aria-hidden="true" />
-      <span className="burp-label">{label}</span>
+      <span className="burp-label">
+        {viaMcp ? "Burp via MCP, messages cut" : label}
+      </span>
     </span>
   )
 }
@@ -39,14 +48,17 @@ function BurpStatus() {
 const requests = (count: number) =>
   `${count.toLocaleString()} request${count === 1 ? "" : "s"}`
 
-function outcome({ received, added, unreadable }: SyncResult) {
+function outcome({ received, added, completed, unreadable }: SyncResult) {
   const lost = unreadable
     ? ` ${requests(unreadable)} could not be read: update the MCP extension in Burp.`
     : ""
   if (!received)
     return "Burp's history is empty. Browse the target through Burp, then sync again."
-  if (!added) return `Nothing new in Burp.${lost}`
-  return `${requests(added)} added.${lost}`
+  const done = [
+    added && `${requests(added)} added.`,
+    completed && `${requests(completed)} completed.`,
+  ].filter(Boolean)
+  return `${done.join(" ") || "Nothing new in Burp."}${lost}`
 }
 
 /** The header of a project: its content, Burp's state, Sync and its outcome. */
@@ -63,6 +75,10 @@ export function BurpSync({
       (await ExchangesService.sync({ path: { project_id: projectId } })).data,
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: burpQuery.queryKey })
+      // A sync can complete what was cut or still waiting for its response.
+      queryClient.invalidateQueries({
+        queryKey: ["projects", projectId, "exchange"],
+      })
       return queryClient.invalidateQueries({
         queryKey: exchangesQuery(projectId).queryKey,
       })

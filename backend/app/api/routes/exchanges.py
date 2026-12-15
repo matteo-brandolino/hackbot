@@ -4,9 +4,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, func, select
 
+from app import ingest
 from app.api.deps import BurpDep, ProjectDep, SessionDep
-from app.burp import BurpDenied, BurpError, BurpUnreachable
-from app.ingest import ProjectGone, store_history
+from app.burp.history import BurpDenied, BurpError, BurpUnreachable
+from app.http_message import readable
 from app.models import (
     Exchange,
     ExchangeContent,
@@ -30,22 +31,15 @@ def sync(session: SessionDep, project: ProjectDep, burp: BurpDep) -> Any:
     # Frees the database connection during the wait.
     session.commit()
     try:
-        history = burp.history()
+        return ingest.sync(session, project_id, burp.connect())
     except BurpUnreachable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except BurpDenied as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
     except BurpError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
-    try:
-        added = store_history(session, project_id, history.items)
-    except ProjectGone as error:
+    except ingest.ProjectGone as error:
         raise HTTPException(status_code=404, detail="Project not found") from error
-    return SyncResult(
-        received=len(history.items) + history.unreadable,
-        added=added,
-        unreadable=history.unreadable,
-    )
 
 
 @router.get("/", response_model=ExchangesPublic)
@@ -82,10 +76,18 @@ def read_exchange(
     content = session.get(ExchangeContent, exchange_id)
     if not exchange or not content or exchange.project_id != project.id:
         raise HTTPException(status_code=404, detail="Exchange not found")
+    request, request_size = readable(content.request, cut=exchange.request_truncated)
+    response, response_size = None, None
+    if content.response is not None:
+        response, response_size = readable(
+            content.response, cut=exchange.response_truncated
+        )
     return ExchangeDetail.model_validate(
         exchange,
         update={
-            "request": content.request.decode(),
-            "response": None if content.response is None else content.response.decode(),
+            "request": request,
+            "response": response,
+            "request_binary_size": request_size,
+            "response_binary_size": response_size,
         },
     )

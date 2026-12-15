@@ -1,6 +1,11 @@
 import pytest
 
-from app.http_message import RequestSummary, summarize_request, summarize_response
+from app.http_message import (
+    RequestSummary,
+    readable,
+    summarize_request,
+    summarize_response,
+)
 
 
 @pytest.mark.parametrize(
@@ -38,3 +43,8 @@ def test_summarize_request(raw: str, expected: tuple[str, str, str]) -> None:
 )
 def test_summarize_response(raw: str, expected: tuple[int | None, str]) -> None:
     assert summarize_response(raw) == expected
+
+
+def test_readable_message_cut_inside_a_character() -> None:
+    cut = b"HTTP/2 200 OK\r\n\r\n" + "caffè perché".encode()[:-1]
+    assert readable(cut, cut=True) == ("HTTP/2 200 OK\r\n\r\ncaffè perch", None)

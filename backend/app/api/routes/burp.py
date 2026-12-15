@@ -3,8 +3,9 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.api.deps import BurpDep
-from app.burp import BurpError, BurpUnreachable
-from app.models import BurpState, BurpStatus
+from app.burp.history import BurpError, BurpUnreachable
+from app.burp.mcp import McpClient
+from app.models import BurpSource, BurpState, BurpStatus
 
 router = APIRouter(prefix="/burp", tags=["burp"])
 
@@ -12,12 +13,16 @@ router = APIRouter(prefix="/burp", tags=["burp"])
 @router.get("/status", response_model=BurpStatus)
 def read_status(burp: BurpDep) -> Any:
     """
-    Whether Burp's MCP server answers. Never triggers an approval in Burp.
+    Whether Burp answers, and through what. Never triggers an approval in Burp.
     """
     try:
-        burp.check()
+        source = burp.connect()
     except BurpUnreachable as error:
-        return BurpStatus(state=BurpState.unreachable, url=burp.url, detail=str(error))
+        return BurpStatus(state=BurpState.unreachable, detail=str(error))
     except BurpError as error:
-        return BurpStatus(state=BurpState.error, url=burp.url, detail=str(error))
-    return BurpStatus(state=BurpState.connected, url=burp.url)
+        return BurpStatus(state=BurpState.error, detail=str(error))
+    is_mcp = isinstance(source, McpClient)
+    return BurpStatus(
+        state=BurpState.connected,
+        source=BurpSource.mcp if is_mcp else BurpSource.extension,
+    )

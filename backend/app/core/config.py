@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "http://192.168.1.97:11434"
     LLM_MODEL: str = "huihui_ai/Qwen3.8-abliterated:latest"
 
-    # Burp MCP server (streamable HTTP).
+    # Our own Burp extension: whole messages. Tried first.
+    BURP_EXTENSION_URL: str = "http://host.docker.internal:9877"
+    # Burp MCP server (streamable HTTP), used when the extension is missing.
     BURP_MCP_URL: str = "http://host.docker.internal:9876/mcp"
 
     @field_validator("DATABASE_URL", mode="before")

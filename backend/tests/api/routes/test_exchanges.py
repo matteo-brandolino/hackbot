@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, func, select
 
-from app.burp import BurpClient, get_burp
+from app.burp import Burp, get_burp
+from app.burp.extension import ExtensionClient
+from app.burp.mcp import McpClient
 from app.core.db import engine
 from app.main import app
 from app.models import ExchangeContent
@@ -29,20 +31,31 @@ def sync(client: TestClient, url: str) -> dict[str, Any]:
     return result
 
 
+def mcp_result(received: int, added: int, unreadable: int) -> dict[str, Any]:
+    return {
+        "source": "mcp",
+        "received": received,
+        "added": added,
+        "completed": 0,
+        "unreadable": unreadable,
+    }
+
+
 def test_status(burp: FakeBurp, client: TestClient) -> None:
     status = client.get("/api/v1/burp/status").json()
-    assert status == {"state": "connected", "url": burp.url, "detail": None}
+    assert status == {"state": "connected", "source": "mcp", "detail": None}
     assert burp.reads == []  # looking must not open a dialog in Burp
 
 
 def test_status_unreachable(client: TestClient) -> None:
     status = client.get("/api/v1/burp/status").json()
     assert status["state"] == "unreachable"
-    assert "MCP tab" in status["detail"]
+    assert "HackBot Bridge" in status["detail"]
 
 
 def test_status_wrong_server(burp: FakeBurp, client: TestClient) -> None:
-    wrong = BurpClient(burp.url.replace("/mcp", "/nope"))
+    mcp = McpClient(burp.url.replace("/mcp", "/nope"))
+    wrong = Burp(ExtensionClient("http://127.0.0.1:9"), mcp)
     app.dependency_overrides[get_burp] = lambda: wrong
     status = client.get("/api/v1/burp/status").json()
     assert status["state"] == "error"
@@ -61,12 +74,12 @@ def test_burp_sees_a_local_host_name(
         return resolve(known, *args, **kwargs)
 
     monkeypatch.setattr(socket, "getaddrinfo", fake_dns)
-    BurpClient(f"http://host.docker.internal:{burp.port}/mcp").check()
+    McpClient(f"http://host.docker.internal:{burp.port}/mcp").check()
 
 
 def test_sync_stores_raw_messages(burp: FakeBurp, client: TestClient, url: str) -> None:
     sample_traffic(burp)
-    assert sync(client, url) == {"received": 7, "added": 7, "unreadable": 0}
+    assert sync(client, url) == mcp_result(7, 7, 0)
 
     listed = client.get(url).json()
     assert listed["count"] == 7
@@ -106,13 +119,13 @@ def test_syncing_again_adds_only_what_is_new(
     for n in (1, 2, 1):  # the same request twice is two captures
         burp.capture(REQUEST.format(n), RESPONSE)
     assert sync(client, url)["added"] == 3
-    assert sync(client, url) == {"received": 3, "added": 0, "unreadable": 0}
+    assert sync(client, url) == mcp_result(3, 0, 0)
     burp.capture(REQUEST.format(1), RESPONSE)
     assert sync(client, url)["added"] == 1
 
     # Burp restarted with an empty history: what was imported stays.
     burp.items.clear()
-    assert sync(client, url) == {"received": 0, "added": 0, "unreadable": 0}
+    assert sync(client, url) == mcp_result(0, 0, 0)
     assert client.get(url).json()["count"] == 4
 
 
@@ -145,7 +158,7 @@ def test_unreadable_items_are_counted(
 ) -> None:
     burp.capture(REQUEST.format(1), RESPONSE)
     burp.items.append({"unexpected": True})
-    assert sync(client, url) == {"received": 2, "added": 1, "unreadable": 1}
+    assert sync(client, url) == mcp_result(2, 1, 1)
 
 
 def test_denied_in_burp(burp: FakeBurp, client: TestClient, url: str) -> None:

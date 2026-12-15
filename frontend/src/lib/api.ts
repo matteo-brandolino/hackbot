@@ -62,7 +62,7 @@ export const exchangeQuery = (projectId: string, exchangeId: string) =>
           path: { project_id: projectId, exchange_id: exchangeId },
         })
       ).data,
-    // Captured traffic never changes.
+    // Captured traffic changes only with a sync, which invalidates this.
     staleTime: Number.POSITIVE_INFINITY,
   })
 

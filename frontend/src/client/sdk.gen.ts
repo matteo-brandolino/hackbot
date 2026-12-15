@@ -174,7 +174,7 @@ export class BurpService {
     /**
      * Read Status
      *
-     * Whether Burp's MCP server answers. Never triggers an approval in Burp.
+     * Whether Burp answers, and through what. Never triggers an approval in Burp.
      */
     public static readStatus<ThrowOnError extends boolean = true>(options?: Options<burpReadStatusData, ThrowOnError>) {
         return (options?.client ?? client).get<burpReadStatusResponses, unknown, ThrowOnError>({

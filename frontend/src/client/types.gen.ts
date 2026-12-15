@@ -5,6 +5,11 @@ export type ClientOptions = {
 };
 
 /**
+ * BurpSource
+ */
+export type BurpSource = 'extension' | 'mcp';
+
+/**
  * BurpState
  */
 export type BurpState = 'connected' | 'unreachable' | 'error';
@@ -14,10 +19,7 @@ export type BurpState = 'connected' | 'unreachable' | 'error';
  */
 export type BurpStatus = {
     state: BurpState;
-    /**
-     * Url
-     */
-    url: string;
+    source?: BurpSource | null;
     /**
      * Detail
      */
@@ -66,6 +68,14 @@ export type ExchangeDetail = {
      */
     comment: string;
     /**
+     * Secure
+     */
+    secure?: boolean | null;
+    /**
+     * Captured At
+     */
+    captured_at?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -85,6 +95,14 @@ export type ExchangeDetail = {
      * Response
      */
     response: string | null;
+    /**
+     * Request Binary Size
+     */
+    request_binary_size: number | null;
+    /**
+     * Response Binary Size
+     */
+    response_binary_size: number | null;
 };
 
 /**
@@ -123,6 +141,14 @@ export type ExchangeSummary = {
      * Comment
      */
     comment: string;
+    /**
+     * Secure
+     */
+    secure?: boolean | null;
+    /**
+     * Captured At
+     */
+    captured_at?: string | null;
     /**
      * Id
      */
@@ -337,6 +363,7 @@ export type ScopeRuleInput = {
  * SyncResult
  */
 export type SyncResult = {
+    source: BurpSource;
     /**
      * Received
      */
@@ -345,6 +372,10 @@ export type SyncResult = {
      * Added
      */
     added: number;
+    /**
+     * Completed
+     */
+    completed: number;
     /**
      * Unreadable
      */

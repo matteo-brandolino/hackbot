@@ -10,3 +10,7 @@ mv openapi.json frontend/
 cd frontend
 bun run generate-client
 bun run lint
+
+# Stage the generated files, so that `git diff` and the editor's list of changes
+# show only the code to review.
+git add src/client src/routeTree.gen.ts

@@ -3,8 +3,8 @@
 Read-only: the two calls made here list the tools and read the history. Burp
 asks its user to approve each history read, so fewer and larger pages are better.
 
-`HistoryItem` is what the rest of the app knows. Another source (e.g. our own
-Burp extension) only has to produce the same items.
+Second choice after our own extension: items are cut at about 5,000 characters
+and come without id, time, port and scheme.
 """
 
 import asyncio
@@ -17,50 +17,26 @@ import httpx2
 from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 
-from app.core.config import settings
+from app.burp.history import BurpDenied, BurpError, BurpUnreachable, HistoryItem
 
 HISTORY_TOOL = "get_proxy_http_history"
 # Burp may prompt once per page, hence the size.
 PAGE_SIZE = 1000
 _END = "Reached end of items"
 _DENIED = "access denied by Burp Suite"
-_TRUNCATED = "... (truncated)"
+TRUNCATED = "... (truncated)"
 # Reading waits for a human to answer Burp's dialog.
 _APPROVAL_TIMEOUT = 300
-
-
-class BurpError(Exception):
-    """Burp answered, but not with something usable."""
-
-
-class BurpUnreachable(BurpError):
-    """Nothing is listening at the configured address."""
-
-
-class BurpDenied(BurpError):
-    """The user declined the request in Burp."""
-
-
-@dataclass(frozen=True)
-class HistoryItem:
-    request: str
-    response: str | None
-    comment: str = ""
-
-    # Burp's MCP server caps an item at about 5,000 characters.
-    @property
-    def request_truncated(self) -> bool:
-        return self.request.endswith(_TRUNCATED)
-
-    @property
-    def response_truncated(self) -> bool:
-        return self.response is not None and self.response.endswith(_TRUNCATED)
 
 
 @dataclass(frozen=True)
 class History:
     items: list[HistoryItem]
     unreadable: int
+
+
+def encode(text: str) -> bytes:
+    return text.encode("utf-8", errors="replace")
 
 
 def _parse_page(text: str) -> tuple[list[HistoryItem], int, int]:
@@ -86,7 +62,15 @@ def _parse_page(text: str) -> tuple[list[HistoryItem], int, int]:
             continue
         if response == "<no response>":
             response = None
-        items.append(HistoryItem(request=request, response=response, comment=comment))
+        items.append(
+            HistoryItem(
+                request=encode(request),
+                response=None if response is None else encode(response),
+                comment=comment,
+                request_truncated=request.endswith(TRUNCATED),
+                response_truncated=bool(response) and response.endswith(TRUNCATED),
+            )
+        )
     if chunks and unreadable == len(chunks) == 1 and not text.lstrip().startswith("{"):
         raise BurpError(f"Burp answered: {text.strip()[:300]}")
     return items, unreadable, len(chunks)
@@ -98,7 +82,7 @@ def _leaves(error: BaseException) -> list[BaseException]:
     return [error]
 
 
-class BurpClient:
+class McpClient:
     def __init__(self, url: str) -> None:
         self.url = url
 
@@ -184,7 +168,3 @@ class BurpClient:
             ) as client,
         ):
             return await work(client)
-
-
-def get_burp() -> BurpClient:
-    return BurpClient(settings.BURP_MCP_URL)

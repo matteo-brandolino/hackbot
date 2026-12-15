@@ -35,12 +35,18 @@ def _use_test_database() -> None:
 # Must run before app.core.db is imported: it builds the engine at import time.
 _use_test_database()
 
-from app.burp import BurpClient, get_burp  # noqa: E402
+from app.burp import Burp, get_burp  # noqa: E402
+from app.burp.extension import ExtensionClient  # noqa: E402
+from app.burp.mcp import McpClient  # noqa: E402
 from app.core.db import engine  # noqa: E402
 from app.llm import LLMClient, get_llm  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Project  # noqa: E402
 from tests.fake_burp import FakeBurp  # noqa: E402
+from tests.fake_extension import FakeExtension  # noqa: E402
+
+# Nothing listens on port 9: a test that wants Burp asks for a fixture.
+NOWHERE = "http://127.0.0.1:9"
 
 
 class FakeLLM:
@@ -82,10 +88,23 @@ def llm() -> FakeLLM:
 
 @pytest.fixture
 def burp() -> Generator[FakeBurp]:
-    """A running fake Burp, wired to the app."""
+    """A running fake Burp with the official MCP server, wired to the app."""
     fake = FakeBurp()
     with fake.serve():
-        app.dependency_overrides[get_burp] = lambda: BurpClient(fake.url)
+        app.dependency_overrides[get_burp] = lambda: Burp(
+            ExtensionClient(NOWHERE), McpClient(fake.url)
+        )
+        yield fake
+
+
+@pytest.fixture
+def extension(burp: FakeBurp) -> Generator[FakeExtension]:
+    """The same Burp, with our extension too."""
+    fake = FakeExtension()
+    with fake.serve():
+        app.dependency_overrides[get_burp] = lambda: Burp(
+            ExtensionClient(fake.url), McpClient(burp.url)
+        )
         yield fake
 
 
@@ -94,9 +113,8 @@ def client(llm: FakeLLM) -> Generator[TestClient]:
     app.dependency_overrides[get_llm] = lambda: LLMClient(
         "http://llm.test", "test-model", transport=httpx.MockTransport(llm.handle)
     )
-    # Nothing listens on port 9; a test that wants Burp asks for `burp`.
     app.dependency_overrides.setdefault(
-        get_burp, lambda: BurpClient("http://127.0.0.1:9/mcp")
+        get_burp, lambda: Burp(ExtensionClient(NOWHERE), McpClient(NOWHERE))
     )
     with TestClient(app) as c:
         yield c

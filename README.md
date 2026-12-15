@@ -56,7 +56,8 @@ All config lives in `.env` (copy from `.env.example`). No secrets are committed.
 | `DATABASE_URL`      | Postgres DSN. In containers the host is `db`; locally `localhost`. |
 | `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible), used to extract scope.   |
 | `LLM_MODEL`         | Default local model.                                       |
-| `BURP_MCP_URL`      | Burp MCP server URL (`http://host:port/mcp`).              |
+| `BURP_EXTENSION_URL` | Our Burp extension, tried first (`http://host:port`).     |
+| `BURP_MCP_URL`      | Burp's MCP server, the fallback (`http://host:port/mcp`).  |
 
 ### Reaching Ollama (LAN)
 
@@ -65,26 +66,30 @@ Ollama runs on the LAN at `http://192.168.1.97:11434`
 directly — **no special Docker networking is required**. Change `LLM_BASE_URL`
 in `.env` to point elsewhere.
 
-### Reaching Burp's MCP server
+### Reaching Burp
 
-1. In Burp, install **MCP Server** from the BApp Store and tick **Enabled** in its
-   `MCP` tab. Leave it on `127.0.0.1:9876`: do not expose it on the network.
+HackBot reads the proxy history through its own Burp extension, **HackBot
+Bridge**:
+
+1. Build it and load it in Burp: [`burp-extension/README.md`](burp-extension/README.md).
 2. Open a project. The header says **Burp connected** within 15 seconds.
-3. Press **Sync Burp**. Burp asks whether to share the HTTP history: the sync waits
-   for your answer (up to 5 minutes). "Always Allow" skips the question next time.
+3. Press **Sync Burp**, and answer in Burp: the sync waits up to 5 minutes.
+   "Always Allow" skips the question next time.
+
+**Without the extension** HackBot falls back to PortSwigger's official **MCP
+Server** (BApp Store, `Enabled` in its `MCP` tab, left on `127.0.0.1:9876`), and
+the header says so. That server cuts each exchange at about 5,000 characters and
+leaves out time, port and scheme. Load the extension later and the next sync
+completes what is still in Burp's history.
 
 With Docker Desktop the container reaches the host's loopback through
-`host.docker.internal` (the default `BURP_MCP_URL`). Burp only accepts local host
-names, so the client presents itself as `localhost`. With native Docker Engine on
-Linux that name leads to the Docker bridge instead: run the backend with
-`network_mode: host` and `BURP_MCP_URL=http://127.0.0.1:9876/mcp`. To use another
-port, change `BURP_MCP_URL` in `.env`.
+`host.docker.internal`, so nothing has to be exposed on the network. With native
+Docker Engine on Linux that name leads to the Docker bridge instead: run the
+backend with `network_mode: host`, and set `BURP_EXTENSION_URL=http://127.0.0.1:9877`
+and `BURP_MCP_URL=http://127.0.0.1:9876/mcp`.
 
-**Limits of the official server.** It sends about 5,000 characters per exchange:
-longer messages are stored cut, and marked as incomplete in the UI. It does not
-send the time, the port or whether it was HTTPS.
-
-**Without Burp**, a stand-in with invented traffic listens on the same port:
+**Without Burp**, stand-ins with invented traffic listen on the same ports: the
+demo server in `burp-extension/README.md`, or for the MCP server:
 
 ```bash
 cd backend && uv run python -m tests.fake_burp
@@ -121,9 +126,11 @@ docker compose exec backend bash -c "uv run pytest"
 
 ## Regenerating the frontend API client
 
-After backend route changes, regenerate the typed client from the OpenAPI schema
-(the generated-client toolchain is kept for later tickets):
+After backend route changes, regenerate the typed client from the OpenAPI schema:
 
 ```bash
-cd frontend && bun run generate-client
+bash scripts/generate-client.sh
 ```
+
+The script also stages the generated files, to keep them out of the changes to
+review. It commits nothing.

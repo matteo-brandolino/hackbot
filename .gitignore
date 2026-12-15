@@ -32,3 +32,6 @@ backend/app/frontend/
 
 # Appunti di studio personali, fuori dal repo
 approfondimenti/
+
+# Java build output (Burp extension)
+target/

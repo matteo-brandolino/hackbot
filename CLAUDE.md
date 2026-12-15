@@ -26,7 +26,7 @@ When a decision is made, record it in the relevant file before moving on; do not
 - Human-approved PoC/payload preparation (no auto-sending of attack traffic).
 
 **Phase 3 — Deepening (not yet speced).**
-- Custom Burp **Montoya extension** — brought forward to Phase 1 (ticket 09): the official MCP server cuts messages at about 5,000 characters.
+- Custom Burp **Montoya extension** — brought forward to Phase 1 (ticket 09, `burp-extension/`): the official MCP server cuts messages at about 5,000 characters.
 - Automatic **scope import from the Intigriti API** (Phase 1 uses pasted rules).
 - **Collaborator / OOB** workflows (data reachable on Burp Pro).
 

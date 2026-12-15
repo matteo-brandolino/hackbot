@@ -249,6 +249,19 @@ h2.plab {
   margin: 0;
   color: var(--ink-dim);
 }
+.binary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ink-dim);
+}
+.binary svg {
+  flex: none;
+}
+.more {
+  margin-top: 14px;
+}
 .narrow-only {
   display: none;
 }

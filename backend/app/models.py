@@ -147,12 +147,19 @@ class ExchangeBase(SQLModel):
     response_truncated: bool
     # The comment written on the item in Burp.
     comment: str
+    # None when the source does not say (Burp's official MCP server).
+    secure: bool | None = None
+    captured_at: datetime | None = None
 
 
 class Exchange(ExchangeBase, table=True):
     __table_args__ = (
         UniqueConstraint("project_id", "position"),
+        UniqueConstraint(
+            "project_id", "burp_id", "captured_at", name="uq_exchange_burp_item"
+        ),
         Index("ix_exchange_project_digest", "project_id", "digest"),
+        Index("ix_exchange_project_path", "project_id", "path_hash"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -162,6 +169,11 @@ class Exchange(ExchangeBase, table=True):
     synced_at: datetime = Field(default_factory=get_datetime_utc)
     # Hash of request + response, to recognise what was already imported.
     digest: bytes
+    # Hash of the path, to look for other copies of the same exchange. The path
+    # itself can be longer than an index allows.
+    path_hash: bytes
+    # Burp's number for the item, meaningful only together with captured_at.
+    burp_id: int | None = None
 
 
 class ExchangeContent(SQLModel, table=True):
@@ -193,11 +205,23 @@ class ExchangeDetail(ExchangeSummary):
     synced_at: datetime
     request: str
     response: str | None
+    # Set when the body is not text: its size, and the body is left out above.
+    request_binary_size: int | None
+    response_binary_size: int | None
+
+
+class BurpSource(StrEnum):
+    extension = "extension"
+    mcp = "mcp"
 
 
 class SyncResult(SQLModel):
+    source: BurpSource
+    # What Burp has.
     received: int
     added: int
+    # Already here, but without the response or cut short: now whole.
+    completed: int
     # Items Burp sent in a form that could not be read.
     unreadable: int
 
@@ -210,7 +234,7 @@ class BurpState(StrEnum):
 
 class BurpStatus(SQLModel):
     state: BurpState
-    url: str
+    source: BurpSource | None = None
     detail: str | None = None
 
 
