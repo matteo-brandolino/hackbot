@@ -31,7 +31,7 @@ class FakeExtension:
     def __init__(self) -> None:
         self.items: list[Item] = []
         self.denied = False
-        self.status: Any = {"name": "hackbot-bridge", "api": 1}
+        self.status: Any = {"name": "hackbot-bridge", "api": 2}
         # Breaks the connection after this many lines of /items.
         self.break_after: int | None = None
         self.asked: list[int] = []
@@ -49,10 +49,26 @@ class FakeExtension:
         self.items.append(item)
         return item
 
+    @staticmethod
+    def kind(response: bytes) -> str:
+        head = response.partition(b"\r\n\r\n")[0]
+        names = {b"html": "HTML", b"json": "JSON", b"image/png": "IMAGE_PNG"}
+        return next((name for text, name in names.items() if text in head), "")
+
     def lines(self, path: str, query: str) -> list[dict[str, Any]]:
         if path == "/index":
             return [
-                {"id": i.id, "time": i.time, "response": i.response is not None}
+                {
+                    "id": i.id,
+                    "time": i.time,
+                    "response": i.response is not None,
+                    "method": i.request.split(b" ")[0].decode(),
+                    "host": i.host,
+                    "port": i.port,
+                    "secure": i.secure,
+                    "path": i.request.split(b" ")[1].decode(),
+                    "type": self.kind(i.response or b""),
+                }
                 for i in self.items
             ]
         ids: set[int] = set()

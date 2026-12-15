@@ -28,6 +28,12 @@ class Origin:
     port: int
     secure: bool
 
+    @property
+    def authority(self) -> str:
+        """Host as in a Host header: the port only when it is not the usual one."""
+        usual = 443 if self.secure else 80
+        return self.host if self.port == usual else f"{self.host}:{self.port}"
+
 
 @dataclass(frozen=True)
 class HistoryItem:

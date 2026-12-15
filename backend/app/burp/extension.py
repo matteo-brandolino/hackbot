@@ -23,8 +23,11 @@ from app.burp.history import (
     Origin,
 )
 
+# Burp's names for the responses that are a page or data.
+_DATA_TYPES = frozenset({"HTML", "JSON", "XML"})
+
 NAME = "hackbot-bridge"
-API_VERSION = 1
+API_VERSION = 2
 # Reading waits for a human to answer Burp's dialog.
 _APPROVAL_TIMEOUT = 300
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -32,13 +35,26 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 @dataclass(frozen=True)
 class IndexEntry:
-    id: int
-    time: datetime
+    origin: Origin
     has_response: bool
+    method: str
+    path: str
+    # The response is a page or data, whatever the extension in the path says.
+    is_data: bool
 
 
 def _time(milliseconds: int) -> datetime:
     return _EPOCH + timedelta(milliseconds=milliseconds)
+
+
+def _origin(raw: dict[str, Any]) -> Origin:
+    return Origin(
+        id=raw["id"],
+        time=_time(raw["time"]),
+        host=raw["host"],
+        port=raw["port"],
+        secure=raw["secure"],
+    )
 
 
 def _ranges(ids: Iterable[int]) -> str:
@@ -60,13 +76,7 @@ def _item(raw: dict[str, Any]) -> HistoryItem:
         comment=raw["comment"],
         request_truncated=raw["request_cut"],
         response_truncated=raw["response_cut"],
-        origin=Origin(
-            id=raw["id"],
-            time=_time(raw["time"]),
-            host=raw["host"],
-            port=raw["port"],
-            secure=raw["secure"],
-        ),
+        origin=_origin(raw),
     )
 
 
@@ -97,7 +107,11 @@ class ExtensionClient:
         """Every item Burp has, without content. Blocks until Burp approves."""
         return [
             IndexEntry(
-                id=raw["id"], time=_time(raw["time"]), has_response=raw["response"]
+                origin=_origin(raw),
+                has_response=raw["response"],
+                method=raw["method"],
+                path=raw["path"],
+                is_data=raw["type"] in _DATA_TYPES,
             )
             for raw in self._lines("/index")
         ]

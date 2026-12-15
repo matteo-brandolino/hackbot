@@ -9,7 +9,7 @@ import hashlib
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from itertools import batched
 from typing import Any
@@ -17,13 +17,21 @@ from typing import Any
 from sqlmodel import Session, col, func, select
 
 from app.burp.extension import ExtensionClient
-from app.burp.history import HistoryItem, Origin
+from app.burp.history import HistoryItem
 from app.burp.mcp import TRUNCATED, McpClient
-from app.http_message import head_text, summarize_request, summarize_response
+from app.exclusion import Filter, is_data, load_filter, refresh
+from app.http_message import (
+    head_text,
+    split_media,
+    summarize_request,
+    summarize_response,
+)
 from app.models import (
     BurpSource,
     Exchange,
     ExchangeContent,
+    Exclusion,
+    LeftOut,
     Project,
     SyncResult,
 )
@@ -44,6 +52,7 @@ class ProjectGone(Exception):
 class Stored:
     added: int = 0
     completed: int = 0
+    left_out: Counter[Exclusion] = field(default_factory=Counter)
 
 
 def _printable(text: str) -> str:
@@ -60,20 +69,26 @@ def _path_hash(path: str) -> bytes:
     return hashlib.sha256(path.encode()).digest()
 
 
-def _authority(origin: Origin) -> str:
-    """Host as in a Host header: the port only when it is not the usual one."""
-    usual = 443 if origin.secure else 80
-    return origin.host if origin.port == usual else f"{origin.host}:{origin.port}"
+def _dedup_key(method: str, host: str, path: str, request: bytes) -> bytes:
+    """Equal for captures of the same request, whatever its headers and answer.
+
+    The query is part of the path: `?id=1` and `?id=2` are different requests.
+    """
+    body = request.partition(b"\r\n\r\n")[2]
+    line = f"{method} {host} {path}\n".encode()
+    return hashlib.sha256(line + hashlib.sha256(body).digest()).digest()
 
 
 def _facts(item: HistoryItem) -> dict[str, Any]:
     """The columns of the record that derive from the item."""
     summary = summarize_request(head_text(item.request))
     status, media_type = summarize_response(head_text(item.response or b""))
-    path = _printable(summary.path)
+    method = _printable(summary.method)
+    host = item.origin.authority.lower() if item.origin else summary.host
+    host, path = _printable(host), _printable(summary.path)
     facts: dict[str, Any] = {
-        "method": _printable(summary.method),
-        "host": _printable(summary.host),
+        "method": method,
+        "host": host,
         "path": path,
         "path_hash": _path_hash(path),
         "status": status,
@@ -82,15 +97,25 @@ def _facts(item: HistoryItem) -> dict[str, Any]:
         "response_truncated": item.response_truncated,
         "comment": _printable(item.comment),
         "digest": _digest(item.request, item.response),
+        "dedup_key": _dedup_key(method, host, path, item.request),
+        "response_omitted_size": _stored_response(item)[1],
     }
     if item.origin:
         facts |= {
-            "host": _printable(_authority(item.origin).lower()),
             "burp_id": item.origin.id,
             "captured_at": item.origin.time,
             "secure": item.origin.secure,
         }
     return facts
+
+
+def _stored_response(item: HistoryItem) -> tuple[bytes | None, int | None]:
+    """What to keep of the response, and the size of a body left out."""
+    # Items without origin come from the MCP server: small, and cut as text.
+    if item.response is None or item.origin is None:
+        return item.response, None
+    _, media_type = summarize_response(head_text(item.response))
+    return split_media(item.response, media_type)
 
 
 def _part_of(part: bytes, cut: bool, whole: bytes) -> bool:
@@ -120,6 +145,14 @@ def _same_exchange(
     )
 
 
+def _without_body(item: HistoryItem) -> HistoryItem:
+    """To compare with an exchange whose media body was not stored."""
+    if item.response is None:
+        return item
+    head, separator, _ = item.response.partition(b"\r\n\r\n")
+    return replace(item, response=head + separator, response_truncated=False)
+
+
 def _lock(session: Session, project_id: uuid.UUID) -> None:
     """Two syncs at once would both see the same items as missing."""
     lock = select(Project.id).where(Project.id == project_id).with_for_update()
@@ -147,7 +180,9 @@ def _append(
         exchanges.append(exchange)
         contents.append(
             ExchangeContent(
-                exchange_id=exchange.id, request=item.request, response=item.response
+                exchange_id=exchange.id,
+                request=item.request,
+                response=_stored_response(item)[0],
             )
         )
     session.add_all(exchanges)
@@ -168,9 +203,9 @@ def _paths(items: Iterable[HistoryItem]) -> dict[bytes, list[HistoryItem]]:
 
 
 def store_mcp_history(
-    session: Session, project_id: uuid.UUID, items: list[HistoryItem]
+    session: Session, project_id: uuid.UUID, items: list[HistoryItem], rules: Filter
 ) -> Stored:
-    """Add the items the project does not have yet.
+    """Add the items the project does not have yet, except the excluded ones.
 
     The history is read whole every time. Two identical items are two captures,
     so what counts is how many of each are missing, not whether one is present.
@@ -192,9 +227,26 @@ def store_mcp_history(
             unseen.append(item)
 
     whole = _in_whole_form(session, project_id, unseen, taken)
-    added = _append(session, project_id, (i for i in unseen if id(i) not in whole))
+    result = Stored()
+    wanted: list[HistoryItem] = []
+    for item in unseen:
+        if id(item) in whole:
+            continue
+        facts = _facts(item)
+        reason = rules.exclude(
+            facts["method"],
+            facts["host"],
+            facts["path"],
+            secure=None,
+            is_data=is_data(facts["media_type"]),
+        )
+        if reason:
+            result.left_out[reason] += 1
+        else:
+            wanted.append(item)
+    result.added = _append(session, project_id, wanted)
     session.commit()
-    return Stored(added=added)
+    return result
 
 
 def _in_whole_form(
@@ -208,12 +260,13 @@ def _in_whole_form(
     for paths in batched(_paths(items).items(), _BATCH, strict=False):
         by_path = dict(paths)
         rows = session.exec(
-            select(
+            select(  # type: ignore[call-overload]
                 Exchange.id,
                 Exchange.path_hash,
                 # One byte more than an item can have: "longer" stays visible.
                 func.substring(ExchangeContent.request, 1, _MCP_ITEM_BYTES + 1),
                 func.substring(ExchangeContent.response, 1, _MCP_ITEM_BYTES + 1),
+                Exchange.response_omitted_size,
             )
             .join(ExchangeContent, col(ExchangeContent.exchange_id) == Exchange.id)
             .where(Exchange.project_id == project_id)
@@ -221,11 +274,14 @@ def _in_whole_form(
             .where(col(Exchange.path_hash).in_(by_path))
             .order_by(col(Exchange.position))
         )
-        for exchange_id, path_hash, request, response in rows:
+        for exchange_id, path_hash, request, response, omitted in rows:
             if exchange_id in taken:
                 continue
             for item in by_path[path_hash]:
-                if id(item) not in found and _same_exchange(item, request, response):
+                if id(item) in found:
+                    continue
+                comparable = item if omitted is None else _without_body(item)
+                if _same_exchange(comparable, request, response):
                     found.add(id(item))
                     break
     return found
@@ -235,9 +291,9 @@ def _in_whole_form(
 
 
 def _missing(
-    session: Session, project_id: uuid.UUID, burp: ExtensionClient
-) -> tuple[int, list[int]]:
-    """How many items Burp has, and the ids of those to ask for."""
+    session: Session, project_id: uuid.UUID, burp: ExtensionClient, rules: Filter
+) -> tuple[int, list[int], Counter[Exclusion]]:
+    """How many items Burp has, the ids to ask for, and what is left out."""
     index = burp.index()
     rows = session.exec(
         select(
@@ -251,13 +307,25 @@ def _missing(
     )
     unanswered = {(burp_id, time): waiting for burp_id, time, waiting in rows}
     session.commit()  # frees the connection while Burp sends the items
-    wanted = [
-        entry.id
-        for entry in index
-        if (waiting := unanswered.get((entry.id, entry.time))) is None
-        or (waiting and entry.has_response)
-    ]
-    return len(index), sorted(wanted)
+    wanted: list[int] = []
+    left_out: Counter[Exclusion] = Counter()
+    for entry in index:
+        waiting = unanswered.get((entry.origin.id, entry.origin.time))
+        if waiting is None:
+            reason = rules.exclude(
+                entry.method,
+                entry.origin.authority,
+                entry.path,
+                secure=entry.origin.secure,
+                is_data=entry.is_data,
+            )
+            if reason:
+                left_out[reason] += 1
+            else:
+                wanted.append(entry.origin.id)
+        elif waiting and entry.has_response:
+            wanted.append(entry.origin.id)
+    return len(index), sorted(wanted), left_out
 
 
 def store_items(
@@ -297,7 +365,7 @@ def store_items(
 def _complete(exchange: Exchange, content: ExchangeContent, item: HistoryItem) -> None:
     exchange.sqlmodel_update(_facts(item))
     content.request = item.request
-    content.response = item.response
+    content.response = _stored_response(item)[0]
 
 
 def _complete_partial(
@@ -335,22 +403,33 @@ def _complete_partial(
 # ---------------------------------------------------------------------------
 
 
+def _counts(left_out: Counter[Exclusion]) -> LeftOut:
+    return LeftOut.model_validate({reason: left_out[reason] for reason in Exclusion})
+
+
 def sync(
     session: Session, project_id: uuid.UUID, burp: ExtensionClient | McpClient
 ) -> SyncResult:
     """Bring the project up to date with Burp. Blocks until Burp approves."""
+    project = session.get(Project, project_id)
+    if project is None:
+        raise ProjectGone
+    refresh(session, project)
+    rules = load_filter(session, project)
+    session.commit()  # frees the connection while Burp waits for an answer
     if isinstance(burp, McpClient):
         history = burp.history()
-        stored = store_mcp_history(session, project_id, history.items)
+        stored = store_mcp_history(session, project_id, history.items, rules)
         return SyncResult(
             source=BurpSource.mcp,
             received=len(history.items) + history.unreadable,
             added=stored.added,
             completed=stored.completed,
+            left_out=_counts(stored.left_out),
             unreadable=history.unreadable,
         )
 
-    received, wanted = _missing(session, project_id, burp)
+    received, wanted, left_out = _missing(session, project_id, burp, rules)
     total: Counter[str] = Counter()
 
     pending: list[HistoryItem] = []
@@ -379,5 +458,6 @@ def sync(
         received=received,
         added=total["added"],
         completed=total["completed"],
+        left_out=_counts(left_out),
         unreadable=0,
     )

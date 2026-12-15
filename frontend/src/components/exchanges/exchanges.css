@@ -34,6 +34,51 @@
     rotate: 1turn;
   }
 }
+.auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.auto:hover,
+.auto:has(:checked) {
+  color: var(--ink);
+}
+.auto input {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid #51628a;
+  border-radius: 9px;
+  background: var(--bg-elev);
+  cursor: pointer;
+  transition: background 0.15s ease-out;
+}
+.auto input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: translate 0.15s ease-out;
+}
+.auto input:checked {
+  border-color: var(--amber);
+  background: var(--amber);
+}
+.auto input:checked::after {
+  translate: 12px 0;
+  background: var(--amber-deep);
+}
 .notice {
   display: flex;
   align-items: center;
@@ -151,6 +196,14 @@
   flex: none;
   color: var(--amber);
 }
+.xhits {
+  flex: none;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hide {
+  margin: 0 20px 10px;
+}
 .status {
   flex: none;
   font-weight: 700;
@@ -199,6 +252,57 @@
   margin: 9px 0 0;
   font-family: var(--font-sans);
   font-size: 13px;
+  color: var(--ink-dim);
+}
+.rhidden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.rhidden svg {
+  flex: none;
+  color: var(--ink-dim);
+}
+.captures {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.captures summary {
+  width: fit-content;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.captures ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 110px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.captures a {
+  display: flex;
+  gap: 8px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  color: var(--ink-dim);
+  text-decoration: none;
+}
+.captures a:hover {
+  background: var(--bg-elev);
+  color: var(--ink);
+}
+.captures a[aria-current] {
+  background: rgba(242, 177, 52, 0.13);
+  color: var(--ink);
+}
+.captures p {
+  margin: 6px 0 0;
   color: var(--ink-dim);
 }
 .rcomment {
@@ -286,6 +390,7 @@ h2.plab {
   }
 }
 @media (max-width: 760px) {
+  .auto span,
   .sync-label {
     display: none;
   }

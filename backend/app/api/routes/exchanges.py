@@ -2,13 +2,14 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlmodel import col, func, select
+from sqlmodel import and_, col, func, select
 
 from app import ingest
 from app.api.deps import BurpDep, ProjectDep, SessionDep
 from app.burp.history import BurpDenied, BurpError, BurpUnreachable
 from app.http_message import readable
 from app.models import (
+    Capture,
     Exchange,
     ExchangeContent,
     ExchangeDetail,
@@ -16,6 +17,9 @@ from app.models import (
     ExchangeSummary,
     SyncResult,
 )
+
+# Captures of one request listed with it: polling can make thousands.
+MAX_CAPTURES = 100
 
 router = APIRouter(prefix="/projects/{project_id}/exchanges", tags=["exchanges"])
 
@@ -27,11 +31,8 @@ def sync(session: SessionDep, project: ProjectDep, burp: BurpDep) -> Any:
 
     Waits for as long as Burp's approval dialog stays open.
     """
-    project_id = project.id
-    # Frees the database connection during the wait.
-    session.commit()
     try:
-        return ingest.sync(session, project_id, burp.connect())
+        return ingest.sync(session, project.id, burp.connect())
     except BurpUnreachable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except BurpDenied as error:
@@ -48,21 +49,46 @@ def read_exchanges(
     project: ProjectDep,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    hidden: bool = False,
 ) -> Any:
     """
-    List exchanges, newest first, without their content.
+    List requests, newest first, without their content.
+
+    A request captured several times is listed once, as its latest capture.
+    `hidden` lists those the filter or the scope excludes, in place of the others.
     """
     mine = col(Exchange.project_id) == project.id
-    count = session.exec(select(func.count()).select_from(Exchange).where(mine)).one()
-    statement = (
-        select(Exchange)
-        .where(mine)
+    excluded = col(Exchange.excluded_by).is_not(None)
+    shown = and_(mine, excluded if hidden else ~excluded)
+    same = col(Exchange.dedup_key)
+    latest = (
+        select(
+            col(Exchange.id).label("id"),
+            func.count().over(partition_by=same).label("hits"),
+            func.row_number()
+            .over(partition_by=same, order_by=col(Exchange.position).desc())
+            .label("age"),
+        )
+        .where(shown)
+        .subquery()
+    )
+    rows = session.exec(
+        select(Exchange, latest.c.hits)
+        .join(latest, latest.c.id == Exchange.id)
+        .where(latest.c.age == 1)
         .order_by(col(Exchange.position).desc())
         .offset(offset)
         .limit(limit)
     )
-    data = [ExchangeSummary.model_validate(row) for row in session.exec(statement)]
-    return ExchangesPublic(data=data, count=count)
+    data = [
+        ExchangeSummary.model_validate(exchange, update={"hits": hits})
+        for exchange, hits in rows
+    ]
+    count = session.exec(select(func.count(func.distinct(same))).where(shown)).one()
+    hidden_count = session.exec(
+        select(func.count()).select_from(Exchange).where(mine, excluded)
+    ).one()
+    return ExchangesPublic(data=data, count=count, hidden=hidden_count)
 
 
 @router.get("/{exchange_id}", response_model=ExchangeDetail)
@@ -82,9 +108,27 @@ def read_exchange(
         response, response_size = readable(
             content.response, cut=exchange.response_truncated
         )
+    same_request = and_(
+        col(Exchange.project_id) == project.id,
+        col(Exchange.dedup_key) == exchange.dedup_key,
+    )
+    hits = session.exec(
+        select(func.count()).select_from(Exchange).where(same_request)
+    ).one()
+    captures = session.exec(
+        select(Exchange)
+        .where(same_request)
+        .order_by(col(Exchange.position).desc())
+        .limit(MAX_CAPTURES)
+    )
     return ExchangeDetail.model_validate(
         exchange,
         update={
+            "hits": hits,
+            "captures": [
+                Capture(id=c.id, status=c.status, time=c.captured_at or c.synced_at)
+                for c in captures
+            ],
             "request": request,
             "response": response,
             "request_binary_size": request_size,

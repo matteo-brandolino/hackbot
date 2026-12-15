@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { FileDigit, Scissors } from "lucide-react"
+import { EyeOff, FileDigit, ImageOff, Scissors } from "lucide-react"
 import { useState } from "react"
+import type { ExchangeDetail } from "@/client"
 import { errorMessage, exchangeQuery } from "@/lib/api"
 import { Status } from "./Status"
 
@@ -57,11 +58,13 @@ function Pane({
   raw,
   cut,
   binarySize,
+  omittedSize = null,
 }: {
   title: string
   raw: string | null
   cut: "size" | "source" | null
   binarySize: number | null
+  omittedSize?: number | null
 }) {
   return (
     // Focusable so that the keyboard can scroll it.
@@ -89,7 +92,52 @@ function Pane({
           Binary body, {size(binarySize)}. Open it in Burp to inspect it.
         </p>
       )}
+      {omittedSize !== null && (
+        <p className="binary">
+          <ImageOff size={15} strokeWidth={2.25} aria-hidden="true" />
+          Media body left out, {size(omittedSize)}. Open it in Burp to see it.
+        </p>
+      )}
     </section>
+  )
+}
+
+const HIDDEN = {
+  scope: "Hidden from the list: out of scope.",
+  host: "Hidden from the list: its host is in the noise filter.",
+  asset: "Hidden from the list: its extension is in the noise filter.",
+} as const
+
+/** Every time this request was captured; the list shows only the latest. */
+function Captures({
+  projectId,
+  exchange,
+}: {
+  projectId: string
+  exchange: ExchangeDetail
+}) {
+  const { captures, hits } = exchange
+  if (hits < 2) return null
+  return (
+    <details className="captures" open={captures[0]?.id !== exchange.id}>
+      <summary>Captured {hits.toLocaleString()} times</summary>
+      <ul>
+        {captures.map((capture) => (
+          <li key={capture.id}>
+            <Link
+              to="/projects/$projectId/exchanges/$exchangeId"
+              params={{ projectId, exchangeId: capture.id }}
+            >
+              <Status code={capture.status} />
+              {new Date(capture.time).toLocaleString()}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {hits > captures.length && (
+        <p>The latest {captures.length} are listed.</p>
+      )}
+    </details>
   )
 }
 
@@ -149,6 +197,13 @@ export function Inspector({
             ).toLocaleString()}
           </span>
         </p>
+        {exchange.excluded_by && (
+          <p className="rhidden">
+            <EyeOff size={14} strokeWidth={2.25} aria-hidden="true" />
+            {HIDDEN[exchange.excluded_by]}
+          </p>
+        )}
+        <Captures projectId={projectId} exchange={exchange} />
         {exchange.comment && (
           <p className="rcomment">
             <strong>Comment in Burp:</strong> {exchange.comment}
@@ -167,6 +222,7 @@ export function Inspector({
           raw={exchange.response}
           cut={exchange.response_truncated ? cause : null}
           binarySize={exchange.response_binary_size}
+          omittedSize={exchange.response_omitted_size}
         />
       </div>
     </main>

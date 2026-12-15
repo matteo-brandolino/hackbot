@@ -64,16 +64,19 @@ class HistoryServerTest {
 
     @Test
     void statusNeedsNoConsent() throws Exception {
-        assertEquals("{\"name\":\"hackbot-bridge\",\"api\":1}", get("/status").body());
+        assertEquals("{\"name\":\"hackbot-bridge\",\"api\":2}", get("/status").body());
         assertEquals(0, asked.get());
     }
 
     @Test
     void indexListsEveryItem() throws Exception {
         String[] lines = get("/index").body().split("\n");
-        assertEquals(4, lines.length);
-        assertEquals("{\"id\":1,\"time\":1765700000001,\"response\":true}", lines[0]);
-        assertEquals("{\"id\":5,\"time\":1765700009000,\"response\":false}", lines[3]);
+        assertEquals(7, lines.length);
+        assertEquals("{\"id\":1,\"time\":1765700000001,\"response\":true,\"method\":\"GET\","
+                + "\"host\":\"shop.example.com\",\"port\":443,\"secure\":true,\"path\":\"/\","
+                + "\"type\":\"HTML\"}", lines[0]);
+        assertTrue(lines[6].contains("\"response\":false"), lines[6]);
+        assertTrue(lines[6].endsWith("\"type\":\"\"}"), lines[6]);
     }
 
     @Test
@@ -143,7 +146,7 @@ class HistoryServerTest {
     void failureHalfWayIsNotAShorterHistory() {
         history = new History() {
             public void entries(Consumer<Entry> each) {
-                each.accept(new Entry(1, 1, true));
+                each.accept(new Entry(1, 1, true, "GET", "h", 80, false, "/", "HTML"));
                 throw new IllegalStateException("Burp project closed");
             }
             public void items(Set<Integer> ids, Consumer<Item> each) {}

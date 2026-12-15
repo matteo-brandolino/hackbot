@@ -46,7 +46,7 @@ def test_another_program_on_the_port_is_ignored(
 def test_version_mismatch_is_explained(
     extension: FakeExtension, client: TestClient, url: str
 ) -> None:
-    extension.status = {"name": "hackbot-bridge", "api": 2}
+    extension.status = {"name": "hackbot-bridge", "api": 1}
     status = client.get("/api/v1/burp/status").json()
     assert status["state"] == "error"
     assert "different version" in status["detail"]
@@ -91,7 +91,8 @@ def test_only_what_is_missing_is_transferred(
     assert outcome(sync(client, url)) == (3, 1, 1)
     assert extension.asked == [2, 3]
     assert detail(client, url, 1)["status"] == 200
-    assert client.get(url).json()["count"] == 3
+    assert client.get(url).json()["count"] == 2
+    assert detail(client, url, 2)["hits"] == 2
 
 
 def test_another_burp_project_reuses_the_ids(
@@ -192,7 +193,10 @@ def test_repeated_requests_stay_separate_when_completed(
     without_extension(extension, client, url)
     mirror(burp, extension)
     assert outcome(sync(client, url)) == (3, 0, 3)
-    bodies = [detail(client, url, n)["response"][-1] for n in range(3)]
+    listed = client.get(url).json()["data"]
+    assert [e["hits"] for e in listed] == [3]
+    captures = client.get(url + listed[0]["id"]).json()["captures"]
+    bodies = [client.get(url + c["id"]).json()["response"][-1] for c in captures]
     assert bodies == ["a", "b", "a"]
 
 
@@ -216,7 +220,7 @@ def test_bodies_that_are_not_text(
 ) -> None:
     png = b"\x89PNG\r\n\x1a\n\x00\x01\xff"
     head = b"HTTP/2 200 OK\r\nContent-Type: image/png\r\n\r\n"
-    extension.capture(get("/logo.png"), head + png)
+    extension.capture(get("/logo"), head + png)
     latin = b"HTTP/2 200 OK\r\nContent-Type: text/html; charset=iso-8859-1\r\n\r\n"
     extension.capture(get("/it"), latin + "perché".encode("latin-1"))
     undeclared = b"HTTP/2 200 OK\r\n\r\n" + "perché".encode("latin-1")
@@ -225,7 +229,9 @@ def test_bodies_that_are_not_text(
 
     logo = detail(client, url, 0)
     assert logo["response"] == head.decode()
-    assert logo["response_binary_size"] == len(png)
+    assert logo["response_binary_size"] is None
+    assert logo["response_omitted_size"] == len(png)
+    assert logo["response_truncated"] is False
     assert logo["request_binary_size"] is None
     assert detail(client, url, 1)["response"].endswith("perché")
     assert detail(client, url, 2)["response"].endswith("perché")

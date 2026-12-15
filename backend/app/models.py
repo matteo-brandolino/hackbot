@@ -2,8 +2,10 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import Index, String, UniqueConstraint
+from sqlalchemy import ARRAY, Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
+
+from app import noise
 
 
 def get_datetime_utc() -> datetime:
@@ -31,6 +33,13 @@ class Project(ProjectBase, table=True):
     program_rules: str = ""
     # None means "no scope defined": nothing may be marked in or out of scope.
     scope_confirmed_at: datetime | None = None
+    # Noise filter: see app/exclusion.py.
+    excluded_extensions: list[str] = Field(
+        default_factory=lambda: list(noise.EXTENSIONS), sa_type=ARRAY(String)
+    )
+    excluded_hosts: list[str] = Field(
+        default_factory=lambda: list(noise.HOSTS), sa_type=ARRAY(String)
+    )
 
 
 class ScopeCounts(SQLModel):
@@ -132,6 +141,35 @@ class ScopeCheckResult(SQLModel):
 
 
 # ---------------------------------------------------------------------------
+# Exclusion: what a sync leaves in Burp, and what is hidden if already stored.
+# ---------------------------------------------------------------------------
+
+
+class Exclusion(StrEnum):
+    scope = "scope"
+    host = "host"
+    asset = "asset"
+
+
+class FilterInput(SQLModel):
+    extensions: list[str] = Field(max_length=500)
+    hosts: list[str] = Field(max_length=2000)
+
+
+class FilterPublic(FilterInput):
+    default_extensions: list[str]
+    default_hosts: list[str]
+    # Exchanges stored earlier that this filter, or the scope, now hides.
+    hidden: int
+
+
+class LeftOut(SQLModel):
+    scope: int
+    host: int
+    asset: int
+
+
+# ---------------------------------------------------------------------------
 # Exchange: one request and its response, as captured by Burp.
 # ---------------------------------------------------------------------------
 
@@ -160,6 +198,7 @@ class Exchange(ExchangeBase, table=True):
         ),
         Index("ix_exchange_project_digest", "project_id", "digest"),
         Index("ix_exchange_project_path", "project_id", "path_hash"),
+        Index("ix_exchange_project_dedup", "project_id", "dedup_key"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -174,6 +213,12 @@ class Exchange(ExchangeBase, table=True):
     path_hash: bytes
     # Burp's number for the item, meaningful only together with captured_at.
     burp_id: int | None = None
+    # Same method, host, path with query, and request body: the same request,
+    # captured again. Listed once, every capture is kept.
+    dedup_key: bytes
+    excluded_by: Exclusion | None = Field(default=None, sa_type=String(10))
+    # Size of a media body that was not stored.
+    response_omitted_size: int | None = None
 
 
 class ExchangeContent(SQLModel, table=True):
@@ -194,11 +239,21 @@ class ExchangeContent(SQLModel, table=True):
 class ExchangeSummary(ExchangeBase):
     id: uuid.UUID
     position: int
+    # How many times this request was captured.
+    hits: int
 
 
 class ExchangesPublic(SQLModel):
     data: list[ExchangeSummary]
     count: int
+    # Captures stored but excluded by the filter or the scope.
+    hidden: int
+
+
+class Capture(SQLModel):
+    id: uuid.UUID
+    status: int | None
+    time: datetime
 
 
 class ExchangeDetail(ExchangeSummary):
@@ -208,6 +263,10 @@ class ExchangeDetail(ExchangeSummary):
     # Set when the body is not text: its size, and the body is left out above.
     request_binary_size: int | None
     response_binary_size: int | None
+    response_omitted_size: int | None
+    excluded_by: Exclusion | None
+    # Every capture of this request, this one included, newest first.
+    captures: list[Capture]
 
 
 class BurpSource(StrEnum):
@@ -222,6 +281,8 @@ class SyncResult(SQLModel):
     added: int
     # Already here, but without the response or cut short: now whole.
     completed: int
+    # Not imported, because of the scope or the noise filter. Still in Burp.
+    left_out: LeftOut
     # Items Burp sent in a form that could not be read.
     unreadable: int
 

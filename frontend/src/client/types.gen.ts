@@ -27,6 +27,24 @@ export type BurpStatus = {
 };
 
 /**
+ * Capture
+ */
+export type Capture = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: number | null;
+    /**
+     * Time
+     */
+    time: string;
+};
+
+/**
  * Classification
  */
 export type Classification = 'in_scope' | 'out_of_scope' | 'unclassified';
@@ -84,6 +102,10 @@ export type ExchangeDetail = {
      */
     position: number;
     /**
+     * Hits
+     */
+    hits: number;
+    /**
      * Synced At
      */
     synced_at: string;
@@ -103,6 +125,15 @@ export type ExchangeDetail = {
      * Response Binary Size
      */
     response_binary_size: number | null;
+    /**
+     * Response Omitted Size
+     */
+    response_omitted_size: number | null;
+    excluded_by: Exclusion | null;
+    /**
+     * Captures
+     */
+    captures: Array<Capture>;
 };
 
 /**
@@ -157,6 +188,10 @@ export type ExchangeSummary = {
      * Position
      */
     position: number;
+    /**
+     * Hits
+     */
+    hits: number;
 };
 
 /**
@@ -171,6 +206,55 @@ export type ExchangesPublic = {
      * Count
      */
     count: number;
+    /**
+     * Hidden
+     */
+    hidden: number;
+};
+
+/**
+ * Exclusion
+ */
+export type Exclusion = 'scope' | 'host' | 'asset';
+
+/**
+ * FilterInput
+ */
+export type FilterInput = {
+    /**
+     * Extensions
+     */
+    extensions: Array<string>;
+    /**
+     * Hosts
+     */
+    hosts: Array<string>;
+};
+
+/**
+ * FilterPublic
+ */
+export type FilterPublic = {
+    /**
+     * Extensions
+     */
+    extensions: Array<string>;
+    /**
+     * Hosts
+     */
+    hosts: Array<string>;
+    /**
+     * Default Extensions
+     */
+    default_extensions: Array<string>;
+    /**
+     * Default Hosts
+     */
+    default_hosts: Array<string>;
+    /**
+     * Hidden
+     */
+    hidden: number;
 };
 
 /**
@@ -181,6 +265,24 @@ export type HTTPValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * LeftOut
+ */
+export type LeftOut = {
+    /**
+     * Scope
+     */
+    scope: number;
+    /**
+     * Host
+     */
+    host: number;
+    /**
+     * Asset
+     */
+    asset: number;
 };
 
 /**
@@ -376,6 +478,7 @@ export type SyncResult = {
      * Completed
      */
     completed: number;
+    left_out: LeftOut;
     /**
      * Unreadable
      */
@@ -747,6 +850,10 @@ export type exchangesReadExchangesData = {
          * Limit
          */
         limit?: number;
+        /**
+         * Hidden
+         */
+        hidden?: boolean;
     };
     url: '/api/v1/projects/{project_id}/exchanges/';
 };
@@ -802,3 +909,63 @@ export type exchangesReadExchangeResponses = {
 };
 
 export type exchangesReadExchangeResponse = exchangesReadExchangeResponses[keyof exchangesReadExchangeResponses];
+
+export type filterReadFilterData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/filter/';
+};
+
+export type filterReadFilterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type filterReadFilterError = filterReadFilterErrors[keyof filterReadFilterErrors];
+
+export type filterReadFilterResponses = {
+    /**
+     * Successful Response
+     */
+    200: FilterPublic;
+};
+
+export type filterReadFilterResponse = filterReadFilterResponses[keyof filterReadFilterResponses];
+
+export type filterSaveFilterData = {
+    body: FilterInput;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/filter/';
+};
+
+export type filterSaveFilterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type filterSaveFilterError = filterSaveFilterErrors[keyof filterSaveFilterErrors];
+
+export type filterSaveFilterResponses = {
+    /**
+     * Successful Response
+     */
+    200: FilterPublic;
+};
+
+export type filterSaveFilterResponse = filterSaveFilterResponses[keyof filterSaveFilterResponses];

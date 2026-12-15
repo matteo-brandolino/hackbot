@@ -4,6 +4,7 @@ import "@/components/shell/shell.css"
 import "@/components/projects/projects.css"
 import "@/components/scope/scope.css"
 import "@/components/exchanges/exchanges.css"
+import "@/components/filter/filter.css"
 
 export const Route = createRootRoute({
   component: () => (

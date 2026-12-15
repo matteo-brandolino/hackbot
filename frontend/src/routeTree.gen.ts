@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectsProjectIdWorkspaceRouteImport } from './routes/projects.$projectId._workspace'
+import { Route as ProjectsProjectIdFilterRouteImport } from './routes/projects.$projectId.filter'
 import { Route as ProjectsProjectIdScopeRouteImport } from './routes/projects.$projectId.scope'
 import { Route as ProjectsProjectIdWorkspaceIndexRouteImport } from './routes/projects.$projectId._workspace.index'
 import { Route as ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport } from './routes/projects.$projectId._workspace.exchanges.$exchangeId'
@@ -26,6 +27,11 @@ const ProjectsProjectIdWorkspaceRoute =
     path: '/projects/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProjectsProjectIdFilterRoute = ProjectsProjectIdFilterRouteImport.update({
+  id: '/projects/$projectId/filter',
+  path: '/projects/$projectId/filter',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsProjectIdScopeRoute = ProjectsProjectIdScopeRouteImport.update({
   id: '/projects/$projectId/scope',
   path: '/projects/$projectId/scope',
@@ -47,12 +53,14 @@ const ProjectsProjectIdWorkspaceExchangesExchangeIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceRouteWithChildren
+  '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/projects/$projectId/_workspace': typeof ProjectsProjectIdWorkspaceRouteWithChildren
+  '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/_workspace/': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/_workspace/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
@@ -70,12 +79,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/projects/$projectId'
+    | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId/'
     | '/projects/$projectId/exchanges/$exchangeId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId'
     | '/projects/$projectId/exchanges/$exchangeId'
@@ -83,6 +94,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/projects/$projectId/_workspace'
+    | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId/_workspace/'
     | '/projects/$projectId/_workspace/exchanges/$exchangeId'
@@ -91,6 +103,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectsProjectIdWorkspaceRoute: typeof ProjectsProjectIdWorkspaceRouteWithChildren
+  ProjectsProjectIdFilterRoute: typeof ProjectsProjectIdFilterRoute
   ProjectsProjectIdScopeRoute: typeof ProjectsProjectIdScopeRoute
 }
 
@@ -108,6 +121,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/$projectId'
       fullPath: '/projects/$projectId'
       preLoaderRoute: typeof ProjectsProjectIdWorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$projectId/filter': {
+      id: '/projects/$projectId/filter'
+      path: '/projects/$projectId/filter'
+      fullPath: '/projects/$projectId/filter'
+      preLoaderRoute: typeof ProjectsProjectIdFilterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$projectId/scope': {
@@ -154,6 +174,7 @@ const ProjectsProjectIdWorkspaceRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectsProjectIdWorkspaceRoute: ProjectsProjectIdWorkspaceRouteWithChildren,
+  ProjectsProjectIdFilterRoute: ProjectsProjectIdFilterRoute,
   ProjectsProjectIdScopeRoute: ProjectsProjectIdScopeRoute,
 }
 export const routeTree = rootRouteImport

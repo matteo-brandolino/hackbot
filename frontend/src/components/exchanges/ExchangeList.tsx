@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { LayoutDashboard, Scissors } from "lucide-react"
+import { EyeOff, LayoutDashboard, Scissors } from "lucide-react"
+import { useState } from "react"
 import type { ExchangeSummary } from "@/client"
 import { burpQuery, errorMessage, exchangesQuery } from "@/lib/api"
 import { Status } from "./Status"
@@ -35,6 +36,14 @@ function Row({
               aria-label="Incomplete"
             />
           )}
+          {exchange.hits > 1 && (
+            <span
+              className="xhits"
+              title={`Captured ${exchange.hits.toLocaleString()} times`}
+            >
+              {exchange.hits.toLocaleString()}×
+            </span>
+          )}
           <Status code={exchange.status} />
         </span>
       </Link>
@@ -55,11 +64,13 @@ function Vacant() {
   )
 }
 
-/** Raw captures, newest first. */
+/** Captured requests, newest first; a repeated one is listed once. */
 export function ExchangeList({ projectId }: { projectId: string }) {
-  const list = useInfiniteQuery(exchangesQuery(projectId))
+  const [showHidden, setShowHidden] = useState(false)
+  const list = useInfiniteQuery(exchangesQuery(projectId, showHidden))
   const pages = list.data?.pages
   const count = pages?.[0]?.count ?? 0
+  const hidden = pages?.[0]?.hidden ?? 0
 
   return (
     <nav className="rail" aria-label="Captured requests">
@@ -73,9 +84,23 @@ export function ExchangeList({ projectId }: { projectId: string }) {
         Project overview
       </Link>
       <h2 className="xhead">
-        Captured requests
+        {showHidden ? "Hidden requests" : "Captured requests"}
         {!!count && <span>{count.toLocaleString()}</span>}
       </h2>
+      {(hidden > 0 || showHidden) && (
+        <button
+          type="button"
+          className="btn ghost hide"
+          aria-pressed={showHidden}
+          title="Kept, but excluded by the scope or the noise filter"
+          onClick={() => setShowHidden(!showHidden)}
+        >
+          <EyeOff size={13} strokeWidth={2.25} aria-hidden="true" />
+          {showHidden
+            ? "Back to captured requests"
+            : `${hidden.toLocaleString()} hidden`}
+        </button>
+      )}
       {list.isPending && (
         <div className="skeleton" role="status" aria-label="Loading requests">
           <span />
@@ -88,7 +113,17 @@ export function ExchangeList({ projectId }: { projectId: string }) {
           {errorMessage(list.error)}
         </p>
       )}
-      {list.isSuccess && !count && <Vacant />}
+      {list.isSuccess &&
+        !count &&
+        (showHidden || hidden ? (
+          <p className="vacant">
+            {showHidden
+              ? "Nothing is hidden."
+              : "Everything captured is hidden by the scope or the noise filter."}
+          </p>
+        ) : (
+          <Vacant />
+        ))}
       <ul>
         {pages?.flatMap((page) =>
           page.data.map((exchange) => (

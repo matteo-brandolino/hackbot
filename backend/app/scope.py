@@ -14,6 +14,7 @@ import posixpath
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from urllib.parse import unquote, urlsplit
 
 from app.models import Classification, ScopeRuleBase, Verdict
@@ -64,6 +65,7 @@ class Pattern:
         return re.fullmatch(f"{body}(?:/.*)?", path.casefold()) is not None
 
 
+@lru_cache(maxsize=4096)  # a filter evaluates the same patterns on every request
 def parse_pattern(raw: str) -> Pattern:
     text = raw.strip()
     if not text or re.search(r"\s", text):

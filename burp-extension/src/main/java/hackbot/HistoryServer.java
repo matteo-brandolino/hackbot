@@ -33,7 +33,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  *
  * <pre>
  * /status              who is answering; needs no consent
- * /index               one line per history item: id, time, has a response
+ * /index               one line per history item: id, time, URL, kind of response
  * /items?ids=1-50,72   the items in full, one per line, messages in base64
  * </pre>
  *
@@ -41,7 +41,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  * breaks half way is an error for the reader, never a shorter history.
  */
 final class HistoryServer implements AutoCloseable {
-    static final int API_VERSION = 1;
+    static final int API_VERSION = 2;
     /** A longer message is cut and marked: one download must not fill the memory. */
     static final int MAX_MESSAGE = 20 * 1024 * 1024;
 
@@ -237,7 +237,11 @@ final class HistoryServer implements AutoCloseable {
 
     private static String json(History.Entry entry) {
         return "{\"id\":" + entry.id() + ",\"time\":" + entry.time()
-                + ",\"response\":" + entry.hasResponse() + "}";
+                + ",\"response\":" + entry.hasResponse()
+                + ",\"method\":" + quote(entry.method())
+                + ",\"host\":" + quote(entry.host()) + ",\"port\":" + entry.port()
+                + ",\"secure\":" + entry.secure() + ",\"path\":" + quote(entry.path())
+                + ",\"type\":" + quote(entry.type()) + "}";
     }
 
     private static String json(History.Item item) {

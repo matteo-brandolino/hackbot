@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { CLASSIFICATIONS } from "@/components/scope/classification"
 import { ScopeCheck } from "@/components/scope/ScopeCheck"
-import { errorMessage, projectQuery, scopeQuery } from "@/lib/api"
+import { errorMessage, filterQuery, projectQuery, scopeQuery } from "@/lib/api"
 
 function ScopeSummary({ projectId }: { projectId: string }) {
   const { data: scope, error } = useQuery(scopeQuery(projectId))
@@ -70,6 +70,34 @@ function ScopeSummary({ projectId }: { projectId: string }) {
   )
 }
 
+const count = (n: number, what: string) =>
+  `${n.toLocaleString()} ${what}${n === 1 ? "" : "s"}`
+
+function FilterSummary({ projectId }: { projectId: string }) {
+  const { data: filter } = useQuery(filterQuery(projectId))
+  if (!filter) return null
+  const { extensions, hosts } = filter
+  return (
+    <section className="block">
+      <div className="block-head">
+        <h2>Noise filter</h2>
+        <Link
+          to="/projects/$projectId/filter"
+          params={{ projectId }}
+          className="btn ghost"
+        >
+          Edit filter
+        </Link>
+      </div>
+      <p>
+        A sync leaves in Burp the files with{" "}
+        {count(extensions.length, "extension")} and the traffic of{" "}
+        {count(hosts.length, "host")}.
+      </p>
+    </section>
+  )
+}
+
 export function ProjectHome({ projectId }: { projectId: string }) {
   const { data: project } = useQuery(projectQuery(projectId))
   return (
@@ -77,6 +105,7 @@ export function ProjectHome({ projectId }: { projectId: string }) {
       <div className="home-in">
         <h1>{project?.name ?? "\u00a0"}</h1>
         <ScopeSummary projectId={projectId} />
+        <FilterSummary projectId={projectId} />
       </div>
     </main>
   )

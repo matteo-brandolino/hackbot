@@ -37,6 +37,7 @@ def mcp_result(received: int, added: int, unreadable: int) -> dict[str, Any]:
         "received": received,
         "added": added,
         "completed": 0,
+        "left_out": {"scope": 0, "host": 0, "asset": 0},
         "unreadable": unreadable,
     }
 
@@ -126,7 +127,9 @@ def test_syncing_again_adds_only_what_is_new(
     # Burp restarted with an empty history: what was imported stays.
     burp.items.clear()
     assert sync(client, url) == mcp_result(0, 0, 0)
-    assert client.get(url).json()["count"] == 4
+    listed = client.get(url).json()
+    assert listed["count"] == 2
+    assert [e["hits"] for e in listed["data"]] == [3, 1]
 
 
 def test_long_history_is_read_in_pages(

@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -204,7 +204,10 @@ export class ExchangesService {
     /**
      * Read Exchanges
      *
-     * List exchanges, newest first, without their content.
+     * List requests, newest first, without their content.
+     *
+     * A request captured several times is listed once, as its latest capture.
+     * `hidden` lists those the filter or the scope excludes, in place of the others.
      */
     public static readExchanges<ThrowOnError extends boolean = true>(options: Options<exchangesReadExchangesData, ThrowOnError>) {
         return (options.client ?? client).get<exchangesReadExchangesResponses, exchangesReadExchangesErrors, ThrowOnError>({
@@ -224,6 +227,38 @@ export class ExchangesService {
             responseType: 'json',
             url: '/api/v1/projects/{project_id}/exchanges/{exchange_id}',
             ...options
+        });
+    }
+}
+
+export class FilterService {
+    /**
+     * Read Filter
+     *
+     * The extensions and hosts a sync leaves out as noise.
+     */
+    public static readFilter<ThrowOnError extends boolean = true>(options: Options<filterReadFilterData, ThrowOnError>) {
+        return (options.client ?? client).get<filterReadFilterResponses, filterReadFilterErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/filter/',
+            ...options
+        });
+    }
+    
+    /**
+     * Save Filter
+     *
+     * Replace the noise filter. What is already stored is hidden or shown again.
+     */
+    public static saveFilter<ThrowOnError extends boolean = true>(options: Options<filterSaveFilterData, ThrowOnError>) {
+        return (options.client ?? client).put<filterSaveFilterResponses, filterSaveFilterErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/filter/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

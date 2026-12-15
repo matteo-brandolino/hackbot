@@ -3,6 +3,7 @@ import { isAxiosError } from "axios"
 import {
   BurpService,
   ExchangesService,
+  FilterService,
   ProjectsService,
   ScopeService,
 } from "@/client"
@@ -27,6 +28,14 @@ export const scopeQuery = (projectId: string) =>
       (await ScopeService.readScope({ path: { project_id: projectId } })).data,
   })
 
+export const filterQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "filter"],
+    queryFn: async () =>
+      (await FilterService.readFilter({ path: { project_id: projectId } }))
+        .data,
+  })
+
 /** Cheap for Burp: it never opens an approval dialog there. */
 export const burpQuery = queryOptions({
   queryKey: ["burp"],
@@ -36,15 +45,16 @@ export const burpQuery = queryOptions({
 
 const PAGE = 200
 
-export const exchangesQuery = (projectId: string) =>
+/** `hidden`: what the filter or the scope excludes, in place of the rest. */
+export const exchangesQuery = (projectId: string, hidden = false) =>
   infiniteQueryOptions({
-    queryKey: ["projects", projectId, "exchanges"],
+    queryKey: ["projects", projectId, "exchanges", { hidden }],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) =>
       (
         await ExchangesService.readExchanges({
           path: { project_id: projectId },
-          query: { offset: pageParam, limit: PAGE },
+          query: { offset: pageParam, limit: PAGE, hidden },
         })
       ).data,
     getNextPageParam: (last, pages) => {

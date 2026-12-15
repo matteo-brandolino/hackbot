@@ -40,6 +40,9 @@ def summarize_request(raw: str) -> RequestSummary:
     return RequestSummary(method=method, host=host.lower(), path=path)
 
 
+_BINARY = re.compile(rb"[\x00-\x08\x0e-\x1f]")
+
+
 def head_text(raw: bytes) -> str:
     """The start line and headers, with some body: enough for a summary."""
     return raw[:65536].decode(errors="replace")
@@ -60,9 +63,26 @@ def readable(raw: bytes, *, cut: bool) -> tuple[str, int | None]:
             return top + decoder.decode(body, final=not cut), None
         except LookupError, ValueError:
             pass
-    if re.search(rb"[\x00-\x08\x0e-\x1f]", body):
+    if _BINARY.search(body):
         return top, len(body)
     return top + body.decode("latin-1"), None
+
+
+_MEDIA = re.compile(r"(image|font|audio|video)/|application/(x-)?font")
+
+
+def split_media(raw: bytes, media_type: str) -> tuple[bytes, int | None]:
+    """A response without its body, and the body's size, if it is only media.
+
+    SVG is kept, since it can hold scripts. So is a body that does not look like
+    what it claims to be: text served as an image is worth a look.
+    """
+    head, separator, body = raw.partition(b"\r\n\r\n")
+    if not body or "svg" in media_type or not _MEDIA.match(media_type):
+        return raw, None
+    if body.lstrip()[:1] == b"<" or not _BINARY.search(body):
+        return raw, None
+    return head + separator, len(body)
 
 
 def summarize_response(raw: str) -> tuple[int | None, str]:

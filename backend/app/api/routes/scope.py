@@ -1,9 +1,10 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import Session, col, delete, select
+from sqlmodel import Session, col, delete
 
 from app.api.deps import LLMDep, ProjectDep, SessionDep
+from app.exclusion import confirmed_rules, refresh
 from app.llm import LLMError, LLMUnavailable
 from app.models import (
     Classification,
@@ -15,7 +16,6 @@ from app.models import (
     ScopeProposals,
     ScopePublic,
     ScopeRule,
-    ScopeRuleInput,
     Verdict,
     get_datetime_utc,
 )
@@ -25,20 +25,11 @@ from app.scope_extraction import extract_scope
 router = APIRouter(prefix="/projects/{project_id}/scope", tags=["scope"])
 
 
-def _confirmed_rules(session: Session, project: Project) -> list[ScopeRuleInput]:
-    statement = (
-        select(ScopeRule)
-        .where(ScopeRule.project_id == project.id)
-        .order_by(col(ScopeRule.position))
-    )
-    return [ScopeRuleInput.model_validate(rule) for rule in session.exec(statement)]
-
-
 def _to_public(session: Session, project: Project) -> ScopePublic:
     return ScopePublic(
         program_rules=project.program_rules,
         confirmed_at=project.scope_confirmed_at,
-        rules=_confirmed_rules(session, project),
+        rules=confirmed_rules(session, project.id),
     )
 
 
@@ -113,6 +104,7 @@ def confirm_scope(session: SessionDep, project: ProjectDep, body: ScopeConfirm) 
     project.program_rules = body.program_rules
     project.scope_confirmed_at = get_datetime_utc()
     session.add(project)
+    refresh(session, project)
     session.commit()
     return _to_public(session, project)
 
@@ -126,6 +118,7 @@ def remove_scope(session: SessionDep, project: ProjectDep) -> Any:
     project.program_rules = ""
     project.scope_confirmed_at = None
     session.add(project)
+    refresh(session, project)
     session.commit()
     return _to_public(session, project)
 
@@ -138,7 +131,7 @@ def check_url(session: SessionDep, project: ProjectDep, body: ScopeCheck) -> Any
     if project.scope_confirmed_at is None:
         return ScopeCheckResult(verdict=Verdict.no_scope)
     try:
-        verdict, pattern = evaluate(_confirmed_rules(session, project), body.url)
+        verdict, pattern = evaluate(confirmed_rules(session, project.id), body.url)
     except ValueError as error:
         raise HTTPException(status_code=422, detail="That is not a URL") from error
     return ScopeCheckResult(verdict=verdict, pattern=pattern)
