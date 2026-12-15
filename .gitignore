@@ -30,8 +30,5 @@ backend/app/frontend/
 # Claude local
 .claude/settings.local.json
 
-# Appunti di studio personali, fuori dal repo
-approfondimenti/
-
 # Java build output (Burp extension)
 target/
