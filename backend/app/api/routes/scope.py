@@ -3,10 +3,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from sqlmodel import Session, col, delete
 
-from app.api.deps import LLMDep, ProjectDep, SessionDep
+from app.api.deps import LLMDep, ProjectDep, SessionDep, llm_problem
 from app.app_map import rebuild
 from app.exclusion import confirmed_rules, refresh
-from app.llm import LLMError, LLMUnavailable
+from app.llm import LLMError
 from app.models import (
     Classification,
     Project,
@@ -58,10 +58,8 @@ def extract(
     session.commit()
     try:
         return ScopeProposals(proposals=extract_scope(llm, body.program_rules))
-    except LLMUnavailable as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
     except LLMError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise llm_problem(error) from error
 
 
 @router.put("/", response_model=ScopePublic)

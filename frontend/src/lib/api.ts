@@ -4,9 +4,11 @@ import {
   BurpService,
   ExchangesService,
   FilterService,
+  LlmService,
   MapService,
   ProjectsService,
   ScopeService,
+  SuggestionsService,
 } from "@/client"
 
 export const projectsQuery = queryOptions({
@@ -54,6 +56,28 @@ export const endpointQuery = (projectId: string, endpointId: string) =>
         })
       ).data,
   })
+
+/** Areas proposed by the AI, waiting for a decision. */
+export const suggestionsQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "map", "suggestions"],
+    queryFn: async () =>
+      (
+        await SuggestionsService.readSuggestions({
+          path: { project_id: projectId },
+        })
+      ).data,
+  })
+
+export const llmSettingsQuery = queryOptions({
+  queryKey: ["llm", "settings"],
+  queryFn: async () => (await LlmService.readSettings()).data,
+})
+
+export const llmStatusQuery = queryOptions({
+  queryKey: ["llm", "status"],
+  queryFn: async () => (await LlmService.readStatus()).data,
+})
 
 /** Cheap for Burp: it never opens an approval dialog there. */
 export const burpQuery = queryOptions({
@@ -106,7 +130,8 @@ export function errorMessage(error: unknown): string {
   if (isAxiosError(error)) {
     const detail = error.response?.data?.detail
     if (typeof detail === "string") return detail
-    if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
+    if (Array.isArray(detail) && detail[0]?.msg)
+      return detail[0].msg.replace(/^Value error, /, "")
     if (!error.response) return "The backend is not responding. Is it running?"
     return `The backend answered with HTTP ${error.response.status}.`
   }

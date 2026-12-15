@@ -71,7 +71,7 @@ def _scope_of(
     return EndpointScope.in_scope if inside else EndpointScope.out_of_scope
 
 
-def _summaries(
+def summaries(
     session: Session, project: Project, endpoints: list[Endpoint]
 ) -> list[EndpointSummary]:
     """Those with traffic or written by hand, sorted by host and path."""
@@ -91,14 +91,14 @@ def _summaries(
             .group_by(col(Exchange.endpoint_id))
         )
     }
-    summaries = []
+    found = []
     for endpoint in endpoints:
         methods, hits, outside = traffic.get(endpoint.id, ([], 0, 0))
         if hits or endpoint.pinned:
             scope = _scope_of(endpoint, hits, outside, rules)
             update = {"methods": sorted(methods), "hits": hits, "scope": scope}
-            summaries.append(EndpointSummary.model_validate(endpoint, update=update))
-    return sorted(summaries, key=lambda e: (e.host, e.path))
+            found.append(EndpointSummary.model_validate(endpoint, update=update))
+    return sorted(found, key=lambda e: (e.host, e.path))
 
 
 def _to_map(session: Session, project: Project) -> MapPublic:
@@ -106,9 +106,9 @@ def _to_map(session: Session, project: Project) -> MapPublic:
         session.exec(select(Endpoint).where(Endpoint.project_id == project.id))
     )
     removed = {e.id for e in endpoints if e.removed}
-    summaries = _summaries(session, project, endpoints)
+    visible = summaries(session, project, endpoints)
     grouped: dict[uuid.UUID | None, list[EndpointSummary]] = defaultdict(list)
-    for summary in summaries:
+    for summary in visible:
         if summary.id not in removed:
             grouped[summary.area_id].append(summary)
     areas = session.exec(
@@ -129,12 +129,12 @@ def _to_map(session: Session, project: Project) -> MapPublic:
             for a in sorted(areas, key=lambda a: a.prefix == STATIC)
         ],
         loose=grouped[None],
-        removed=[s for s in summaries if s.id in removed],
+        removed=[s for s in visible if s.id in removed],
     )
 
 
 def _to_detail(session: Session, project: Project, endpoint: Endpoint) -> Any:
-    summary = next(iter(_summaries(session, project, [endpoint])), None)
+    summary = next(iter(summaries(session, project, [endpoint])), None)
     if summary is None:
         raise HTTPException(status_code=404, detail="This endpoint has no traffic left")
     requests = session.exec(
@@ -232,7 +232,7 @@ def create_endpoint(
             Endpoint.project_id == project.id, col(Endpoint.key) == key
         )
     ).first()
-    if endpoint and not endpoint.removed and _summaries(session, project, [endpoint]):
+    if endpoint and not endpoint.removed and summaries(session, project, [endpoint]):
         raise HTTPException(status_code=409, detail="That endpoint is already there")
     if not endpoint:
         endpoint = Endpoint(project_id=project.id, host=host, path=path, key=key)
@@ -284,6 +284,7 @@ def update_endpoint(
             _get_area(session, project, body.area_id)
         endpoint.area_id = body.area_id
         endpoint.placed = body.area_id is not None
+        endpoint.suggested_area = None
     if body.removed is not None:
         endpoint.removed = body.removed
     session.add(endpoint)

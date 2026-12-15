@@ -10,16 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectsProjectIdWorkspaceRouteImport } from './routes/projects.$projectId._workspace'
 import { Route as ProjectsProjectIdFilterRouteImport } from './routes/projects.$projectId.filter'
 import { Route as ProjectsProjectIdScopeRouteImport } from './routes/projects.$projectId.scope'
 import { Route as ProjectsProjectIdWorkspaceIndexRouteImport } from './routes/projects.$projectId._workspace.index'
+import { Route as ProjectsProjectIdWorkspaceSuggestionsRouteImport } from './routes/projects.$projectId._workspace.suggestions'
 import { Route as ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport } from './routes/projects.$projectId._workspace.endpoints.$endpointId'
 import { Route as ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport } from './routes/projects.$projectId._workspace.exchanges.$exchangeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsProjectIdWorkspaceRoute =
@@ -44,6 +51,12 @@ const ProjectsProjectIdWorkspaceIndexRoute =
     path: '/',
     getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
   } as any)
+const ProjectsProjectIdWorkspaceSuggestionsRoute =
+  ProjectsProjectIdWorkspaceSuggestionsRouteImport.update({
+    id: '/suggestions',
+    path: '/suggestions',
+    getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
+  } as any)
 const ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute =
   ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport.update({
     id: '/endpoints/$endpointId',
@@ -59,17 +72,21 @@ const ProjectsProjectIdWorkspaceExchangesExchangeIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceRouteWithChildren
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
+  '/projects/$projectId/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId/': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
+  '/projects/$projectId/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
@@ -77,9 +94,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/projects/$projectId/_workspace': typeof ProjectsProjectIdWorkspaceRouteWithChildren
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
+  '/projects/$projectId/_workspace/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId/_workspace/': typeof ProjectsProjectIdWorkspaceIndexRoute
   '/projects/$projectId/_workspace/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/_workspace/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
@@ -88,26 +107,32 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/settings'
     | '/projects/$projectId'
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
+    | '/projects/$projectId/suggestions'
     | '/projects/$projectId/'
     | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/settings'
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
+    | '/projects/$projectId/suggestions'
     | '/projects/$projectId'
     | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   id:
     | '__root__'
     | '/'
+    | '/settings'
     | '/projects/$projectId/_workspace'
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
+    | '/projects/$projectId/_workspace/suggestions'
     | '/projects/$projectId/_workspace/'
     | '/projects/$projectId/_workspace/endpoints/$endpointId'
     | '/projects/$projectId/_workspace/exchanges/$exchangeId'
@@ -115,6 +140,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SettingsRoute: typeof SettingsRoute
   ProjectsProjectIdWorkspaceRoute: typeof ProjectsProjectIdWorkspaceRouteWithChildren
   ProjectsProjectIdFilterRoute: typeof ProjectsProjectIdFilterRoute
   ProjectsProjectIdScopeRoute: typeof ProjectsProjectIdScopeRoute
@@ -127,6 +153,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$projectId/_workspace': {
@@ -157,6 +190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdWorkspaceIndexRouteImport
       parentRoute: typeof ProjectsProjectIdWorkspaceRoute
     }
+    '/projects/$projectId/_workspace/suggestions': {
+      id: '/projects/$projectId/_workspace/suggestions'
+      path: '/suggestions'
+      fullPath: '/projects/$projectId/suggestions'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceSuggestionsRouteImport
+      parentRoute: typeof ProjectsProjectIdWorkspaceRoute
+    }
     '/projects/$projectId/_workspace/endpoints/$endpointId': {
       id: '/projects/$projectId/_workspace/endpoints/$endpointId'
       path: '/endpoints/$endpointId'
@@ -175,6 +215,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface ProjectsProjectIdWorkspaceRouteChildren {
+  ProjectsProjectIdWorkspaceSuggestionsRoute: typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   ProjectsProjectIdWorkspaceIndexRoute: typeof ProjectsProjectIdWorkspaceIndexRoute
   ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute: typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   ProjectsProjectIdWorkspaceExchangesExchangeIdRoute: typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
@@ -182,6 +223,8 @@ interface ProjectsProjectIdWorkspaceRouteChildren {
 
 const ProjectsProjectIdWorkspaceRouteChildren: ProjectsProjectIdWorkspaceRouteChildren =
   {
+    ProjectsProjectIdWorkspaceSuggestionsRoute:
+      ProjectsProjectIdWorkspaceSuggestionsRoute,
     ProjectsProjectIdWorkspaceIndexRoute: ProjectsProjectIdWorkspaceIndexRoute,
     ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute:
       ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute,
@@ -196,6 +239,7 @@ const ProjectsProjectIdWorkspaceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SettingsRoute: SettingsRoute,
   ProjectsProjectIdWorkspaceRoute: ProjectsProjectIdWorkspaceRouteWithChildren,
   ProjectsProjectIdFilterRoute: ProjectsProjectIdFilterRoute,
   ProjectsProjectIdScopeRoute: ProjectsProjectIdScopeRoute,

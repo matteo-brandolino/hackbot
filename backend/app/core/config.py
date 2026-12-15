@@ -21,9 +21,13 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Bug Bounty HackBot"
     DATABASE_URL: PostgresDsn
 
-    # Local LLM (Ollama, OpenAI-compatible surface).
+    # Local LLM (Ollama, OpenAI-compatible surface). The first three are
+    # defaults: the Settings page changes them.
     LLM_BASE_URL: str = "http://192.168.1.97:11434"
     LLM_MODEL: str = "huihui_ai/Qwen3.8-abliterated:latest"
+    LLM_CONTEXT_TOKENS: int = 32_768
+    # Only from the environment: it is never stored nor shown.
+    LLM_API_KEY: str | None = None
 
     # Our own Burp extension: whole messages. Tried first.
     BURP_EXTENSION_URL: str = "http://host.docker.internal:9877"

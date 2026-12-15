@@ -152,6 +152,12 @@
   border: 1px dashed #43527a;
 }
 
+.gear {
+  margin-left: -8px;
+}
+.hdr > .brand:first-child + .gear {
+  margin-left: auto;
+}
 .sync {
   display: inline-flex;
   align-items: center;

@@ -5,6 +5,20 @@ export type ClientOptions = {
 };
 
 /**
+ * AcceptedArea
+ */
+export type AcceptedArea = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Endpoint Ids
+     */
+    endpoint_ids: Array<string>;
+};
+
+/**
  * AreaInput
  */
 export type AreaInput = {
@@ -421,6 +435,48 @@ export type HTTPValidationError = {
 };
 
 /**
+ * LLMSettingsInput
+ */
+export type LLMSettingsInput = {
+    /**
+     * Base Url
+     */
+    base_url: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Context Tokens
+     */
+    context_tokens: number;
+};
+
+/**
+ * LLMState
+ */
+export type LLMState = 'ready' | 'no_model' | 'unreachable' | 'error';
+
+/**
+ * LLMStatus
+ */
+export type LLMStatus = {
+    state: LLMState;
+    /**
+     * Detail
+     */
+    detail?: string | null;
+    /**
+     * Models
+     */
+    models?: Array<string>;
+    /**
+     * Loaded Context
+     */
+    loaded_context?: number | null;
+};
+
+/**
  * LeftOut
  */
 export type LeftOut = {
@@ -650,6 +706,50 @@ export type ScopeRuleInput = {
      */
     pattern: string;
     classification: Classification;
+};
+
+/**
+ * SuggestedArea
+ */
+export type SuggestedArea = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Existing
+     */
+    existing: boolean;
+    /**
+     * Endpoints
+     */
+    endpoints: Array<EndpointSummary>;
+};
+
+/**
+ * SuggestionsPublic
+ */
+export type SuggestionsPublic = {
+    /**
+     * Areas
+     */
+    areas: Array<SuggestedArea>;
+};
+
+/**
+ * SuggestionsReview
+ *
+ * What the hunter decided. Suggestions in neither list stay open.
+ */
+export type SuggestionsReview = {
+    /**
+     * Accept
+     */
+    accept?: Array<AcceptedArea>;
+    /**
+     * Dismiss
+     */
+    dismiss?: Array<string>;
 };
 
 /**
@@ -1390,3 +1490,150 @@ export type mapUpdateEndpointResponses = {
 };
 
 export type mapUpdateEndpointResponse = mapUpdateEndpointResponses[keyof mapUpdateEndpointResponses];
+
+export type suggestionsReadSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/suggestions/';
+};
+
+export type suggestionsReadSuggestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type suggestionsReadSuggestionsError = suggestionsReadSuggestionsErrors[keyof suggestionsReadSuggestionsErrors];
+
+export type suggestionsReadSuggestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestionsPublic;
+};
+
+export type suggestionsReadSuggestionsResponse = suggestionsReadSuggestionsResponses[keyof suggestionsReadSuggestionsResponses];
+
+export type suggestionsSuggestData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/suggestions/';
+};
+
+export type suggestionsSuggestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type suggestionsSuggestError = suggestionsSuggestErrors[keyof suggestionsSuggestErrors];
+
+export type suggestionsSuggestResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestionsPublic;
+};
+
+export type suggestionsSuggestResponse = suggestionsSuggestResponses[keyof suggestionsSuggestResponses];
+
+export type suggestionsReviewData = {
+    body: SuggestionsReview;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/suggestions/review';
+};
+
+export type suggestionsReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type suggestionsReviewError = suggestionsReviewErrors[keyof suggestionsReviewErrors];
+
+export type suggestionsReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuggestionsPublic;
+};
+
+export type suggestionsReviewResponse = suggestionsReviewResponses[keyof suggestionsReviewResponses];
+
+export type llmReadSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/llm/settings';
+};
+
+export type llmReadSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LLMSettingsInput;
+};
+
+export type llmReadSettingsResponse = llmReadSettingsResponses[keyof llmReadSettingsResponses];
+
+export type llmSaveSettingsData = {
+    body: LLMSettingsInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/llm/settings';
+};
+
+export type llmSaveSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type llmSaveSettingsError = llmSaveSettingsErrors[keyof llmSaveSettingsErrors];
+
+export type llmSaveSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LLMSettingsInput;
+};
+
+export type llmSaveSettingsResponse = llmSaveSettingsResponses[keyof llmSaveSettingsResponses];
+
+export type llmReadStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/llm/status';
+};
+
+export type llmReadStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: LLMStatus;
+};
+
+export type llmReadStatusResponse = llmReadStatusResponses[keyof llmReadStatusResponses];

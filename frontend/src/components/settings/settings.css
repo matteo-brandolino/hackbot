@@ -1,0 +1,58 @@
+.backbtn {
+  margin-bottom: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+.aiform {
+  display: grid;
+  gap: 22px;
+  max-width: 560px;
+  margin-top: 32px;
+}
+.aiform label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.aiform small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+.aiform .field {
+  font-weight: 400;
+}
+.aiform input[type="number"] {
+  max-width: 180px;
+}
+.aiform p {
+  margin: 0;
+}
+.aiform-act {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.aiform-act .btn {
+  flex: none;
+}
+.aistate {
+  display: flex;
+  gap: 9px;
+  font-size: 13px;
+  color: #f7cf7f;
+}
+.aistate svg {
+  flex: none;
+  margin-top: 2px;
+}
+.aistate.ready {
+  color: var(--ink-body);
+}
+.aistate.ready svg {
+  color: var(--green);
+}

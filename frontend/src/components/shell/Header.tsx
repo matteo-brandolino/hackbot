@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useParams } from "@tanstack/react-router"
-import { Check, ChevronDown, Plus } from "lucide-react"
+import { Check, ChevronDown, Plus, Settings } from "lucide-react"
 import { useRef } from "react"
 import { ScopeStatus } from "@/components/scope/ScopeStatus"
 import { projectQuery, projectsQuery } from "@/lib/api"
@@ -100,6 +100,16 @@ function ScopeChip({ projectId }: { projectId: string }) {
 
 export function Header() {
   const { projectId } = useParams({ strict: false })
+  const settings = (
+    <Link
+      to="/settings"
+      className="iconbtn gear"
+      aria-label="Settings"
+      title="Settings"
+    >
+      <Settings size={17} strokeWidth={2} />
+    </Link>
+  )
   const bar = (
     <>
       <Link to="/" className="brand" aria-label="Interchange, all projects">
@@ -112,9 +122,15 @@ export function Header() {
       {projectId && <ScopeChip projectId={projectId} />}
     </>
   )
-  if (!projectId) return <header className="hdr">{bar}</header>
+  if (!projectId)
+    return (
+      <header className="hdr">
+        {bar}
+        {settings}
+      </header>
+    )
   return (
-    <BurpSync key={projectId} projectId={projectId}>
+    <BurpSync key={projectId} projectId={projectId} end={settings}>
       {bar}
     </BurpSync>
   )

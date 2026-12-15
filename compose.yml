@@ -55,6 +55,8 @@ services:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Variable not set}@db:5432/app
       LLM_BASE_URL: ${LLM_BASE_URL:-http://192.168.1.97:11434}
       LLM_MODEL: ${LLM_MODEL:-huihui_ai/Qwen3.8-abliterated:latest}
+      LLM_CONTEXT_TOKENS: ${LLM_CONTEXT_TOKENS:-32768}
+      LLM_API_KEY: ${LLM_API_KEY:-}
       BURP_EXTENSION_URL: ${BURP_EXTENSION_URL:-http://host.docker.internal:9877}
       BURP_MCP_URL: ${BURP_MCP_URL:-http://host.docker.internal:9876/mcp}
       FASTAPI_ENV: "development"

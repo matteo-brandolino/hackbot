@@ -6,14 +6,15 @@ Suite traffic over the official PortSwigger MCP server, reconstructs a navigable
 keeps human + AI notes attached to the exact evidence — all local-first and
 human-in-the-loop. See `PRODUCT.md` and `.scratch/phase-1-foundation/spec.md`.
 
-**Phase 1, up to ticket 05**: create projects and, optionally, give each one a
+**Phase 1, up to ticket 06**: create projects and, optionally, give each one a
 scope. Paste the program rules, let the local AI propose host and path patterns,
 correct them and confirm: only confirmed patterns take effect. Without a scope
 (e.g. a PortSwigger lab) nothing is marked in or out. **Sync Burp** imports the
 proxy history, leaving out-of-scope traffic and noise in Burp, and each request
 opens with its raw request and response. The noise filter is editable per project.
 The **map** groups the traffic into endpoints (`/user/{id}`) and areas, which you
-can correct by hand. No AI labels / notes yet.
+can correct by hand; the local AI can suggest areas by purpose, for you to accept,
+rename or dismiss. No notes yet.
 
 Scaffolded from the official [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)
 (MIT), trimmed to a local **no-auth** tool: no login/users/JWT/email, no
@@ -56,8 +57,10 @@ All config lives in `.env` (copy from `.env.example`). No secrets are committed.
 | ------------------- | ---------------------------------------------------------- |
 | `POSTGRES_PASSWORD` | Postgres password (used to build `DATABASE_URL`).          |
 | `DATABASE_URL`      | Postgres DSN. In containers the host is `db`; locally `localhost`. |
-| `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible), used to extract scope.   |
-| `LLM_MODEL`         | Default local model.                                       |
+| `LLM_BASE_URL`      | Local Ollama (OpenAI-compatible). Default for Settings.    |
+| `LLM_MODEL`         | Model. Default for Settings.                               |
+| `LLM_CONTEXT_TOKENS` | Context of the model, 32768 if not set. Default for Settings. |
+| `LLM_API_KEY`       | Only for a server that wants one. Never stored nor shown.  |
 | `BURP_EXTENSION_URL` | Our Burp extension, tried first (`http://host:port`).     |
 | `BURP_MCP_URL`      | Burp's MCP server, the fallback (`http://host:port/mcp`).  |
 

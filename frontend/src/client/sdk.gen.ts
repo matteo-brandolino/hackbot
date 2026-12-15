@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, mapCreateAreaData, mapCreateAreaErrors, mapCreateAreaResponses, mapCreateEndpointData, mapCreateEndpointErrors, mapCreateEndpointResponses, mapDeleteAreaData, mapDeleteAreaErrors, mapDeleteAreaResponses, mapReadEndpointData, mapReadEndpointErrors, mapReadEndpointResponses, mapReadMapData, mapReadMapErrors, mapReadMapResponses, mapRenameAreaData, mapRenameAreaErrors, mapRenameAreaResponses, mapUpdateEndpointData, mapUpdateEndpointErrors, mapUpdateEndpointResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, llmReadSettingsData, llmReadSettingsResponses, llmReadStatusData, llmReadStatusResponses, llmSaveSettingsData, llmSaveSettingsErrors, llmSaveSettingsResponses, mapCreateAreaData, mapCreateAreaErrors, mapCreateAreaResponses, mapCreateEndpointData, mapCreateEndpointErrors, mapCreateEndpointResponses, mapDeleteAreaData, mapDeleteAreaErrors, mapDeleteAreaResponses, mapReadEndpointData, mapReadEndpointErrors, mapReadEndpointResponses, mapReadMapData, mapReadMapErrors, mapReadMapResponses, mapRenameAreaData, mapRenameAreaErrors, mapRenameAreaResponses, mapUpdateEndpointData, mapUpdateEndpointErrors, mapUpdateEndpointResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, suggestionsReadSuggestionsData, suggestionsReadSuggestionsErrors, suggestionsReadSuggestionsResponses, suggestionsReviewData, suggestionsReviewErrors, suggestionsReviewResponses, suggestionsSuggestData, suggestionsSuggestErrors, suggestionsSuggestResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -370,6 +370,100 @@ export class MapService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class SuggestionsService {
+    /**
+     * Read Suggestions
+     *
+     * The areas the AI proposed, still to be decided on.
+     */
+    public static readSuggestions<ThrowOnError extends boolean = true>(options: Options<suggestionsReadSuggestionsData, ThrowOnError>) {
+        return (options.client ?? client).get<suggestionsReadSuggestionsResponses, suggestionsReadSuggestionsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/suggestions/',
+            ...options
+        });
+    }
+    
+    /**
+     * Suggest
+     *
+     * Ask the AI for functional areas. The map does not change.
+     *
+     * What was placed or named by hand is left alone, and so are static files and
+     * what is out of scope.
+     */
+    public static suggest<ThrowOnError extends boolean = true>(options: Options<suggestionsSuggestData, ThrowOnError>) {
+        return (options.client ?? client).post<suggestionsSuggestResponses, suggestionsSuggestErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/suggestions/',
+            ...options
+        });
+    }
+    
+    /**
+     * Review
+     *
+     * Accept areas, with the name and endpoints the hunter settled on, or dismiss
+     * suggestions. What is accepted counts as placed by hand.
+     */
+    public static review<ThrowOnError extends boolean = true>(options: Options<suggestionsReviewData, ThrowOnError>) {
+        return (options.client ?? client).post<suggestionsReviewResponses, suggestionsReviewErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/suggestions/review',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class LlmService {
+    /**
+     * Read Settings
+     *
+     * Which AI is used, for every project.
+     */
+    public static readSettings<ThrowOnError extends boolean = true>(options?: Options<llmReadSettingsData, ThrowOnError>) {
+        return (options?.client ?? client).get<llmReadSettingsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/llm/settings',
+            ...options
+        });
+    }
+    
+    /**
+     * Save Settings
+     *
+     * Change address, model and context size of the AI.
+     */
+    public static saveSettings<ThrowOnError extends boolean = true>(options: Options<llmSaveSettingsData, ThrowOnError>) {
+        return (options.client ?? client).put<llmSaveSettingsResponses, llmSaveSettingsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/llm/settings',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Status
+     *
+     * Whether the AI answers, and the models it has. Loads nothing.
+     */
+    public static readStatus<ThrowOnError extends boolean = true>(options?: Options<llmReadStatusData, ThrowOnError>) {
+        return (options?.client ?? client).get<llmReadStatusResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/llm/status',
+            ...options
         });
     }
 }

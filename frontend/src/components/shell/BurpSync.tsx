@@ -78,9 +78,12 @@ function outcome(result: SyncResult) {
 export function BurpSync({
   projectId,
   children,
+  end,
 }: {
   projectId: string
   children: ReactNode
+  /** What comes after Sync. */
+  end?: ReactNode
 }) {
   const queryClient = useQueryClient()
   const [auto, setAuto] = useState(false)
@@ -161,6 +164,7 @@ export function BurpSync({
             {isPending ? "Syncing…" : "Sync Burp"}
           </span>
         </button>
+        {end}
       </header>
       <div className="notice-slot" aria-live="polite">
         {isPending && (!quiet || slow) && (

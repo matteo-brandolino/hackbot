@@ -35,13 +35,14 @@ def _use_test_database() -> None:
 # Must run before app.core.db is imported: it builds the engine at import time.
 _use_test_database()
 
+from app.api.deps import get_llm  # noqa: E402
 from app.burp import Burp, get_burp  # noqa: E402
 from app.burp.extension import ExtensionClient  # noqa: E402
 from app.burp.mcp import McpClient  # noqa: E402
 from app.core.db import engine  # noqa: E402
-from app.llm import LLMClient, get_llm  # noqa: E402
+from app.llm import LLMClient  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Project  # noqa: E402
+from app.models import LLMSettings, Project  # noqa: E402
 from tests.fake_burp import FakeBurp  # noqa: E402
 from tests.fake_extension import FakeExtension  # noqa: E402
 
@@ -58,6 +59,10 @@ class FakeLLM:
         self.finish_reason = "stop"
         self.status = 200
         self.offline = False
+        # One answer per call, when set; `content` after they run out.
+        self.contents: list[str] = []
+        self.models = ["test-model"]
+        self.loaded_context: int | None = None
 
     def propose(self, *patterns: tuple[str, str]) -> None:
         items = [{"pattern": p, "classification": c} for p, c in patterns]
@@ -66,9 +71,18 @@ class FakeLLM:
     def handle(self, request: httpx.Request) -> httpx.Response:
         if self.offline:
             raise httpx.ConnectError("connection refused", request=request)
+        if request.url.path == "/v1/models":
+            data = [{"id": name} for name in self.models]
+            return httpx.Response(self.status, json={"data": data})
+        if request.url.path == "/api/ps":
+            if self.loaded_context is None:
+                return httpx.Response(404)
+            loaded = {"name": "test-model", "context_length": self.loaded_context}
+            return httpx.Response(200, json={"models": [loaded]})
         assert request.url.path == "/v1/chat/completions"
         self.requests.append(json.loads(request.content))
-        message = {"role": "assistant", "content": self.content}
+        content = self.contents.pop(0) if self.contents else self.content
+        message = {"role": "assistant", "content": content}
         choice = {"message": message, "finish_reason": self.finish_reason}
         return httpx.Response(self.status, json={"choices": [choice]})
 
@@ -78,6 +92,7 @@ def clean_database() -> Generator[None]:
     yield
     with Session(engine) as session:
         session.execute(delete(Project))
+        session.execute(delete(LLMSettings))
         session.commit()
 
 

@@ -10,6 +10,7 @@ import {
   projectsQuery,
   scopeQuery,
 } from "@/lib/api"
+import { Seconds } from "../shell/Seconds"
 import { CLASSIFICATIONS } from "./classification"
 import {
   type DraftRule,
@@ -18,15 +19,6 @@ import {
   newRule,
   toRules,
 } from "./draft"
-
-function Seconds() {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  return <span aria-hidden="true">{seconds} s</span>
-}
 
 function RuleRow({
   rule,

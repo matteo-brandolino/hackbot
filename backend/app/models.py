@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -142,6 +143,47 @@ class ScopeCheckResult(SQLModel):
 
 
 # ---------------------------------------------------------------------------
+# Settings of the AI: one row, for the whole app.
+# ---------------------------------------------------------------------------
+
+
+class LLMSettingsInput(SQLModel):
+    base_url: str = Field(max_length=500)
+    model: str = Field(min_length=1, max_length=200)
+    # What the model can read and write in one call.
+    context_tokens: int = Field(ge=2048, le=2_000_000)
+
+    @field_validator("base_url")
+    @classmethod
+    def is_address(cls, value: str) -> str:
+        if not re.fullmatch(r"https?://[^\s/?#]+[^\s?#]*", value.strip()):
+            raise ValueError("Write an address such as http://192.168.1.10:11434")
+        return value.strip().rstrip("/").removesuffix("/v1")
+
+
+class LLMSettings(LLMSettingsInput, table=True):
+    __tablename__ = "llm_settings"
+
+    id: int = Field(default=1, primary_key=True)
+
+
+class LLMState(StrEnum):
+    ready = "ready"
+    # Reachable, but it does not have the chosen model.
+    no_model = "no_model"
+    unreachable = "unreachable"
+    error = "error"
+
+
+class LLMStatus(SQLModel):
+    state: LLMState
+    detail: str | None = None
+    models: list[str] = []
+    # When lower than the one in the settings, long prompts would be cut.
+    loaded_context: int | None = None
+
+
+# ---------------------------------------------------------------------------
 # Exclusion: what a sync leaves in Burp, and what is hidden if already stored.
 # ---------------------------------------------------------------------------
 
@@ -204,6 +246,8 @@ class Endpoint(SQLModel, table=True):
     # With placeholders, and without query: /user/{id}
     path: str
     key: bytes
+    # The area the AI proposes, until the hunter decides.
+    suggested_area: str | None = None
     # The path was written by hand: matching traffic goes here.
     pinned: bool = False
     # The area was chosen by hand.
@@ -247,6 +291,17 @@ class MapPublic(SQLModel):
     removed: list[EndpointSummary]
 
 
+class SuggestedArea(SQLModel):
+    name: str
+    # The map already has an area with this name.
+    existing: bool
+    endpoints: list[EndpointSummary]
+
+
+class SuggestionsPublic(SQLModel):
+    areas: list[SuggestedArea]
+
+
 class ParameterPlace(StrEnum):
     path = "path"
     query = "query"
@@ -271,6 +326,17 @@ class AreaInput(SQLModel):
     @classmethod
     def strip(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
+
+
+class AcceptedArea(AreaInput):
+    endpoint_ids: list[uuid.UUID] = Field(min_length=1, max_length=5000)
+
+
+class SuggestionsReview(SQLModel):
+    """What the hunter decided. Suggestions in neither list stay open."""
+
+    accept: list[AcceptedArea] = []
+    dismiss: list[uuid.UUID] = []
 
 
 class EndpointCreate(SQLModel):

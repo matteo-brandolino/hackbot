@@ -1,10 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import { Ban, ChevronDown, Pencil, Plus, ShieldAlert } from "lucide-react"
+import {
+  Ban,
+  ChevronDown,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react"
 import { type CSSProperties, type ReactNode, useState } from "react"
 import { type EndpointSummary, type MapPublic, MapService } from "@/client"
 import { Vacant } from "@/components/exchanges/ExchangeList"
-import { errorMessage, exchangeQuery, mapQuery } from "@/lib/api"
+import {
+  errorMessage,
+  exchangeQuery,
+  mapQuery,
+  suggestionsQuery,
+} from "@/lib/api"
 import { HostName } from "./HostName"
 import { type Line, linesOf, stops } from "./lines"
 
@@ -315,6 +327,24 @@ function Additions({ projectId }: { projectId: string }) {
   )
 }
 
+/** The way to the AI's proposals; says how many wait for a decision. */
+function SuggestionsLink({ projectId }: { projectId: string }) {
+  const { data } = useQuery(suggestionsQuery(projectId))
+  const waiting = data?.areas.length ?? 0
+  return (
+    <Link
+      to="/projects/$projectId/suggestions"
+      params={{ projectId }}
+      className={`ailink${waiting ? " waiting" : ""}`}
+    >
+      <Sparkles size={14} strokeWidth={2.25} aria-hidden="true" />
+      {waiting
+        ? `${waiting} area${waiting === 1 ? "" : "s"} suggested by AI`
+        : "Suggest areas with AI"}
+    </Link>
+  )
+}
+
 /** The endpoint on screen, or the one the open request belongs to. */
 function useCurrentEndpoint(projectId: string) {
   const { endpointId, exchangeId } = useParams({ strict: false })
@@ -386,6 +416,7 @@ export function AppMap({ projectId }: { projectId: string }) {
         spellCheck={false}
         onChange={(event) => setSearch(event.target.value)}
       />
+      <SuggestionsLink projectId={projectId} />
       {found.map((line) => (
         <AreaLine
           key={line.id ?? "loose"}
