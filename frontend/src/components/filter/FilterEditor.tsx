@@ -123,7 +123,7 @@ function Editor({
       ).data,
     onSuccess: (saved) => {
       queryClient.setQueryData(filterQuery(projectId).queryKey, saved)
-      for (const key of ["exchange", "exchanges"])
+      for (const key of ["exchange", "exchanges", "map"])
         queryClient.invalidateQueries({
           queryKey: ["projects", projectId, key],
         })

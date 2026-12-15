@@ -50,16 +50,21 @@ def read_exchanges(
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
     hidden: bool = False,
+    endpoint_id: uuid.UUID | None = None,
 ) -> Any:
     """
     List requests, newest first, without their content.
 
     A request captured several times is listed once, as its latest capture.
     `hidden` lists those the filter or the scope excludes, in place of the others.
+    `endpoint_id` lists those of one endpoint of the map, whatever their scope.
     """
     mine = col(Exchange.project_id) == project.id
     excluded = col(Exchange.excluded_by).is_not(None)
-    shown = and_(mine, excluded if hidden else ~excluded)
+    if endpoint_id:
+        shown = and_(mine, col(Exchange.endpoint_id) == endpoint_id)
+    else:
+        shown = and_(mine, excluded if hidden else ~excluded)
     same = col(Exchange.dedup_key)
     latest = (
         select(

@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import Session, col, delete
 
 from app.api.deps import LLMDep, ProjectDep, SessionDep
+from app.app_map import rebuild
 from app.exclusion import confirmed_rules, refresh
 from app.llm import LLMError, LLMUnavailable
 from app.models import (
@@ -105,6 +106,7 @@ def confirm_scope(session: SessionDep, project: ProjectDep, body: ScopeConfirm) 
     project.scope_confirmed_at = get_datetime_utc()
     session.add(project)
     refresh(session, project)
+    rebuild(session, project.id)
     session.commit()
     return _to_public(session, project)
 
@@ -119,6 +121,7 @@ def remove_scope(session: SessionDep, project: ProjectDep) -> Any:
     project.scope_confirmed_at = None
     session.add(project)
     refresh(session, project)
+    rebuild(session, project.id)
     session.commit()
     return _to_public(session, project)
 

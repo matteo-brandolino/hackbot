@@ -96,6 +96,9 @@ export function BurpSync({
       queryClient.invalidateQueries({
         queryKey: ["projects", projectId, "exchange"],
       })
+      queryClient.invalidateQueries({
+        queryKey: ["projects", projectId, "map"],
+      })
       return queryClient.invalidateQueries({
         queryKey: ["projects", projectId, "exchanges"],
       })

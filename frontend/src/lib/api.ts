@@ -4,6 +4,7 @@ import {
   BurpService,
   ExchangesService,
   FilterService,
+  MapService,
   ProjectsService,
   ScopeService,
 } from "@/client"
@@ -36,6 +37,24 @@ export const filterQuery = (projectId: string) =>
         .data,
   })
 
+export const mapQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "map"],
+    queryFn: async () =>
+      (await MapService.readMap({ path: { project_id: projectId } })).data,
+  })
+
+export const endpointQuery = (projectId: string, endpointId: string) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "map", endpointId],
+    queryFn: async () =>
+      (
+        await MapService.readEndpoint({
+          path: { project_id: projectId, endpoint_id: endpointId },
+        })
+      ).data,
+  })
+
 /** Cheap for Burp: it never opens an approval dialog there. */
 export const burpQuery = queryOptions({
   queryKey: ["burp"],
@@ -45,16 +64,22 @@ export const burpQuery = queryOptions({
 
 const PAGE = 200
 
-/** `hidden`: what the filter or the scope excludes, in place of the rest. */
-export const exchangesQuery = (projectId: string, hidden = false) =>
+/**
+ * `hidden`: what the filter or the scope excludes, in place of the rest.
+ * `endpoint_id`: those of one endpoint of the map.
+ */
+export const exchangesQuery = (
+  projectId: string,
+  which: { hidden?: boolean; endpoint_id?: string } = {},
+) =>
   infiniteQueryOptions({
-    queryKey: ["projects", projectId, "exchanges", { hidden }],
+    queryKey: ["projects", projectId, "exchanges", which],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) =>
       (
         await ExchangesService.readExchanges({
           path: { project_id: projectId },
-          query: { offset: pageParam, limit: PAGE, hidden },
+          query: { offset: pageParam, limit: PAGE, ...which },
         })
       ).data,
     getNextPageParam: (last, pages) => {

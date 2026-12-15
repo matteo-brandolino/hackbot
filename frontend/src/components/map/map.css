@@ -1,0 +1,414 @@
+/* The map: areas are lines, endpoints are their stops. `--line` is the colour
+   of the line. */
+.views {
+  margin: 12px 20px 14px;
+}
+.views label {
+  flex: 1;
+  justify-content: center;
+}
+.views label:has(:checked) {
+  background: #34456a;
+  color: var(--ink);
+}
+.find {
+  width: calc(100% - 40px);
+  margin: 0 20px 8px;
+  font-size: 13px;
+}
+
+.area {
+  position: relative;
+  padding: 6px 10px 8px 0;
+}
+.area::before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.area.out::before {
+  opacity: 0.45;
+}
+.area-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.area-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 4px 8px 44px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+}
+.area-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.area-title small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+.hostname {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.hostname > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hostname > :last-child {
+  flex: none;
+}
+.area-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+.area.out .area-count {
+  color: #ff8579;
+}
+.area-name svg {
+  flex: none;
+  color: var(--ink-faint);
+  transition: rotate 0.16s ease-out;
+}
+.area-name[aria-expanded="false"] svg {
+  rotate: -90deg;
+}
+.area-name:hover svg {
+  color: var(--ink);
+}
+.area-name:focus-visible,
+.stop:focus-visible {
+  outline-offset: -2px;
+}
+.area .iconbtn {
+  width: 28px;
+  height: 28px;
+}
+.area > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 44px;
+  border-radius: 8px;
+  color: var(--ink-body);
+  text-decoration: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 31px;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-rail);
+  transition: background 0.16s ease-out;
+}
+.stop:hover {
+  color: var(--ink);
+  background: linear-gradient(to right, transparent 38px, var(--bg-elev) 38px);
+}
+.stop.here {
+  color: var(--ink);
+  background: linear-gradient(to right, transparent 38px, #24304c 38px);
+}
+.stop.here::before {
+  background: var(--line);
+}
+/* Cut at the start: what tells siblings apart is at the end. */
+.stop-path {
+  flex: 1;
+  direction: rtl;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.stop-verbs {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+.stop.out .stop-path {
+  color: var(--ink-dim);
+}
+.stop svg {
+  flex: none;
+  color: #ff8579;
+}
+
+.nameform {
+  display: grid;
+  gap: 8px;
+  padding: 6px 0 8px 44px;
+}
+.nameform p {
+  margin: 0;
+  font-size: 12.5px;
+}
+.nameform-act,
+.additions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.additions {
+  padding: 12px 20px 0;
+}
+.additions .nameform {
+  flex: 1;
+  padding: 0;
+}
+.removed {
+  padding: 18px 20px 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.removed summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+.removed ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.removed a {
+  display: block;
+  overflow: hidden;
+  padding: 4px 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink-body);
+}
+
+/* The route strip: the open stop among its neighbours. */
+.strip {
+  margin-bottom: 18px;
+}
+.strip p {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.strip p {
+  white-space: nowrap;
+}
+.strip strong {
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.strip-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.strip ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.strip li {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+.strip li:last-child {
+  flex: none;
+}
+.strip li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 6px;
+  translate: 0 -50%;
+  background: var(--line);
+}
+/* The line goes on past the stops drawn here. */
+.strip ol[data-before] {
+  border-left: 3px dotted var(--line);
+  padding-left: 6px;
+}
+.strip ol[data-after] {
+  border-right: 3px dotted var(--line);
+  padding-right: 6px;
+}
+.strip a {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: 0 -4px;
+  border-radius: 50%;
+}
+.strip a::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-center);
+  transition: background 0.16s ease-out;
+}
+.strip a:hover::after,
+.strip a.here::after {
+  background: var(--line);
+}
+.strip a.here::after {
+  inset: 1px;
+}
+
+/* Endpoint. */
+.smark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.smark.in_scope {
+  color: var(--green);
+}
+.smark.out_of_scope {
+  color: #ff8579;
+}
+.smark.mixed {
+  color: var(--amber);
+}
+.insphead > .problem {
+  margin: 10px 0 0;
+}
+.endact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.endact label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+  font-weight: 600;
+}
+.endact select {
+  width: auto;
+  max-width: 240px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.pathform label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  color: var(--ink-body);
+}
+.pathform code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.endbody {
+  overflow-y: auto;
+  padding: 4px 26px 40px;
+}
+.endbody section {
+  margin-top: 24px;
+}
+.endbody h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.params {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.params th,
+.params td {
+  padding: 7px 16px 7px 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: baseline;
+}
+.params thead th {
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+.params tbody th {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.params code {
+  margin-right: 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.rolled {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 760px) {
+  .pathform .create-row {
+    flex-wrap: wrap;
+  }
+  .endbody {
+    padding-inline: 16px;
+  }
+}

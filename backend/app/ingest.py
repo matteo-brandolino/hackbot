@@ -16,8 +16,9 @@ from typing import Any
 
 from sqlmodel import Session, col, func, select
 
+from app.app_map import rebuild
 from app.burp.extension import ExtensionClient
-from app.burp.history import HistoryItem
+from app.burp.history import BurpError, HistoryItem
 from app.burp.mcp import TRUNCATED, McpClient
 from app.exclusion import Filter, is_data, load_filter, refresh
 from app.http_message import (
@@ -411,6 +412,21 @@ def sync(
     session: Session, project_id: uuid.UUID, burp: ExtensionClient | McpClient
 ) -> SyncResult:
     """Bring the project up to date with Burp. Blocks until Burp approves."""
+    try:
+        result = _import(session, project_id, burp)
+    except BurpError:
+        # What arrived before the error is stored: it belongs on the map.
+        rebuild(session, project_id)
+        session.commit()
+        raise
+    rebuild(session, project_id)
+    session.commit()
+    return result
+
+
+def _import(
+    session: Session, project_id: uuid.UUID, burp: ExtensionClient | McpClient
+) -> SyncResult:
     project = session.get(Project, project_id)
     if project is None:
         raise ProjectGone

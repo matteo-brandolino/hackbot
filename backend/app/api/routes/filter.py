@@ -6,6 +6,7 @@ from sqlmodel import Session, col, func, select
 
 from app import noise
 from app.api.deps import ProjectDep, SessionDep
+from app.app_map import rebuild
 from app.exclusion import refresh
 from app.models import Exchange, FilterInput, FilterPublic, Project
 
@@ -52,5 +53,6 @@ def save_filter(session: SessionDep, project: ProjectDep, body: FilterInput) -> 
     project.excluded_hosts = _parse(body.hosts, noise.parse_host)
     session.add(project)
     refresh(session, project)
+    rebuild(session, project.id)
     session.commit()
     return _to_public(session, project)

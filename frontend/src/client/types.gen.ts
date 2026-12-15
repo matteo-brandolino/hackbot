@@ -5,6 +5,42 @@ export type ClientOptions = {
 };
 
 /**
+ * AreaInput
+ */
+export type AreaInput = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * AreaPublic
+ */
+export type AreaPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Host
+     */
+    host: string | null;
+    /**
+     * Static
+     */
+    static: boolean;
+    /**
+     * Endpoints
+     */
+    endpoints: Array<EndpointSummary>;
+};
+
+/**
  * BurpSource
  */
 export type BurpSource = 'extension' | 'mcp';
@@ -48,6 +84,119 @@ export type Capture = {
  * Classification
  */
 export type Classification = 'in_scope' | 'out_of_scope' | 'unclassified';
+
+/**
+ * EndpointCreate
+ */
+export type EndpointCreate = {
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Area Id
+     */
+    area_id?: string | null;
+};
+
+/**
+ * EndpointDetail
+ */
+export type EndpointDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Methods
+     */
+    methods: Array<string>;
+    /**
+     * Hits
+     */
+    hits: number;
+    scope: EndpointScope;
+    /**
+     * Removed
+     */
+    removed: boolean;
+    /**
+     * Parameters
+     */
+    parameters: Array<Parameter>;
+};
+
+/**
+ * EndpointScope
+ */
+export type EndpointScope = 'no_scope' | 'in_scope' | 'out_of_scope' | 'mixed';
+
+/**
+ * EndpointSummary
+ */
+export type EndpointSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Area Id
+     */
+    area_id: string | null;
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Methods
+     */
+    methods: Array<string>;
+    /**
+     * Hits
+     */
+    hits: number;
+    scope: EndpointScope;
+};
+
+/**
+ * EndpointUpdate
+ *
+ * Only the fields sent are changed.
+ */
+export type EndpointUpdate = {
+    /**
+     * Path
+     */
+    path?: string | null;
+    /**
+     * Area Id
+     */
+    area_id?: string | null;
+    /**
+     * Removed
+     */
+    removed?: boolean | null;
+};
 
 /**
  * ExchangeDetail
@@ -130,6 +279,10 @@ export type ExchangeDetail = {
      */
     response_omitted_size: number | null;
     excluded_by: Exclusion | null;
+    /**
+     * Endpoint Id
+     */
+    endpoint_id: string | null;
     /**
      * Captures
      */
@@ -286,6 +439,24 @@ export type LeftOut = {
 };
 
 /**
+ * MapPublic
+ */
+export type MapPublic = {
+    /**
+     * Areas
+     */
+    areas: Array<AreaPublic>;
+    /**
+     * Loose
+     */
+    loose: Array<EndpointSummary>;
+    /**
+     * Removed
+     */
+    removed: Array<EndpointSummary>;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -294,6 +465,26 @@ export type Message = {
      */
     message: string;
 };
+
+/**
+ * Parameter
+ */
+export type Parameter = {
+    place: ParameterPlace;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Values
+     */
+    values: Array<string>;
+};
+
+/**
+ * ParameterPlace
+ */
+export type ParameterPlace = 'path' | 'query' | 'body';
 
 /**
  * ProjectCreate
@@ -854,6 +1045,10 @@ export type exchangesReadExchangesData = {
          * Hidden
          */
         hidden?: boolean;
+        /**
+         * Endpoint Id
+         */
+        endpoint_id?: string | null;
     };
     url: '/api/v1/projects/{project_id}/exchanges/';
 };
@@ -969,3 +1164,229 @@ export type filterSaveFilterResponses = {
 };
 
 export type filterSaveFilterResponse = filterSaveFilterResponses[keyof filterSaveFilterResponses];
+
+export type mapReadMapData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/';
+};
+
+export type mapReadMapErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapReadMapError = mapReadMapErrors[keyof mapReadMapErrors];
+
+export type mapReadMapResponses = {
+    /**
+     * Successful Response
+     */
+    200: MapPublic;
+};
+
+export type mapReadMapResponse = mapReadMapResponses[keyof mapReadMapResponses];
+
+export type mapCreateAreaData = {
+    body: AreaInput;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/areas';
+};
+
+export type mapCreateAreaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapCreateAreaError = mapCreateAreaErrors[keyof mapCreateAreaErrors];
+
+export type mapCreateAreaResponses = {
+    /**
+     * Successful Response
+     */
+    200: MapPublic;
+};
+
+export type mapCreateAreaResponse = mapCreateAreaResponses[keyof mapCreateAreaResponses];
+
+export type mapDeleteAreaData = {
+    body?: never;
+    path: {
+        /**
+         * Area Id
+         */
+        area_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/areas/{area_id}';
+};
+
+export type mapDeleteAreaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapDeleteAreaError = mapDeleteAreaErrors[keyof mapDeleteAreaErrors];
+
+export type mapDeleteAreaResponses = {
+    /**
+     * Successful Response
+     */
+    200: MapPublic;
+};
+
+export type mapDeleteAreaResponse = mapDeleteAreaResponses[keyof mapDeleteAreaResponses];
+
+export type mapRenameAreaData = {
+    body: AreaInput;
+    path: {
+        /**
+         * Area Id
+         */
+        area_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/areas/{area_id}';
+};
+
+export type mapRenameAreaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapRenameAreaError = mapRenameAreaErrors[keyof mapRenameAreaErrors];
+
+export type mapRenameAreaResponses = {
+    /**
+     * Successful Response
+     */
+    200: MapPublic;
+};
+
+export type mapRenameAreaResponse = mapRenameAreaResponses[keyof mapRenameAreaResponses];
+
+export type mapCreateEndpointData = {
+    body: EndpointCreate;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/endpoints';
+};
+
+export type mapCreateEndpointErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapCreateEndpointError = mapCreateEndpointErrors[keyof mapCreateEndpointErrors];
+
+export type mapCreateEndpointResponses = {
+    /**
+     * Successful Response
+     */
+    200: EndpointDetail;
+};
+
+export type mapCreateEndpointResponse = mapCreateEndpointResponses[keyof mapCreateEndpointResponses];
+
+export type mapReadEndpointData = {
+    body?: never;
+    path: {
+        /**
+         * Endpoint Id
+         */
+        endpoint_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/endpoints/{endpoint_id}';
+};
+
+export type mapReadEndpointErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapReadEndpointError = mapReadEndpointErrors[keyof mapReadEndpointErrors];
+
+export type mapReadEndpointResponses = {
+    /**
+     * Successful Response
+     */
+    200: EndpointDetail;
+};
+
+export type mapReadEndpointResponse = mapReadEndpointResponses[keyof mapReadEndpointResponses];
+
+export type mapUpdateEndpointData = {
+    body: EndpointUpdate;
+    path: {
+        /**
+         * Endpoint Id
+         */
+        endpoint_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/map/endpoints/{endpoint_id}';
+};
+
+export type mapUpdateEndpointErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type mapUpdateEndpointError = mapUpdateEndpointErrors[keyof mapUpdateEndpointErrors];
+
+export type mapUpdateEndpointResponses = {
+    /**
+     * Successful Response
+     */
+    200: EndpointDetail;
+};
+
+export type mapUpdateEndpointResponse = mapUpdateEndpointResponses[keyof mapUpdateEndpointResponses];

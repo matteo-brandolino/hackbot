@@ -14,6 +14,7 @@ import { Route as ProjectsProjectIdWorkspaceRouteImport } from './routes/project
 import { Route as ProjectsProjectIdFilterRouteImport } from './routes/projects.$projectId.filter'
 import { Route as ProjectsProjectIdScopeRouteImport } from './routes/projects.$projectId.scope'
 import { Route as ProjectsProjectIdWorkspaceIndexRouteImport } from './routes/projects.$projectId._workspace.index'
+import { Route as ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport } from './routes/projects.$projectId._workspace.endpoints.$endpointId'
 import { Route as ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport } from './routes/projects.$projectId._workspace.exchanges.$exchangeId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -43,6 +44,12 @@ const ProjectsProjectIdWorkspaceIndexRoute =
     path: '/',
     getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
   } as any)
+const ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute =
+  ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport.update({
+    id: '/endpoints/$endpointId',
+    path: '/endpoints/$endpointId',
+    getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
+  } as any)
 const ProjectsProjectIdWorkspaceExchangesExchangeIdRoute =
   ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport.update({
     id: '/exchanges/$exchangeId',
@@ -56,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesByTo {
@@ -63,6 +71,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRoutesById {
@@ -72,6 +81,7 @@ export interface FileRoutesById {
   '/projects/$projectId/filter': typeof ProjectsProjectIdFilterRoute
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/_workspace/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/_workspace/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/_workspace/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 export interface FileRouteTypes {
@@ -82,6 +92,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId/'
+    | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -89,6 +100,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId'
+    | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   id:
     | '__root__'
@@ -97,6 +109,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/filter'
     | '/projects/$projectId/scope'
     | '/projects/$projectId/_workspace/'
+    | '/projects/$projectId/_workspace/endpoints/$endpointId'
     | '/projects/$projectId/_workspace/exchanges/$exchangeId'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdWorkspaceIndexRouteImport
       parentRoute: typeof ProjectsProjectIdWorkspaceRoute
     }
+    '/projects/$projectId/_workspace/endpoints/$endpointId': {
+      id: '/projects/$projectId/_workspace/endpoints/$endpointId'
+      path: '/endpoints/$endpointId'
+      fullPath: '/projects/$projectId/endpoints/$endpointId'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport
+      parentRoute: typeof ProjectsProjectIdWorkspaceRoute
+    }
     '/projects/$projectId/_workspace/exchanges/$exchangeId': {
       id: '/projects/$projectId/_workspace/exchanges/$exchangeId'
       path: '/exchanges/$exchangeId'
@@ -156,12 +176,15 @@ declare module '@tanstack/react-router' {
 
 interface ProjectsProjectIdWorkspaceRouteChildren {
   ProjectsProjectIdWorkspaceIndexRoute: typeof ProjectsProjectIdWorkspaceIndexRoute
+  ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute: typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   ProjectsProjectIdWorkspaceExchangesExchangeIdRoute: typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
 
 const ProjectsProjectIdWorkspaceRouteChildren: ProjectsProjectIdWorkspaceRouteChildren =
   {
     ProjectsProjectIdWorkspaceIndexRoute: ProjectsProjectIdWorkspaceIndexRoute,
+    ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute:
+      ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute,
     ProjectsProjectIdWorkspaceExchangesExchangeIdRoute:
       ProjectsProjectIdWorkspaceExchangesExchangeIdRoute,
   }

@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, mapCreateAreaData, mapCreateAreaErrors, mapCreateAreaResponses, mapCreateEndpointData, mapCreateEndpointErrors, mapCreateEndpointResponses, mapDeleteAreaData, mapDeleteAreaErrors, mapDeleteAreaResponses, mapReadEndpointData, mapReadEndpointErrors, mapReadEndpointResponses, mapReadMapData, mapReadMapErrors, mapReadMapResponses, mapRenameAreaData, mapRenameAreaErrors, mapRenameAreaResponses, mapUpdateEndpointData, mapUpdateEndpointErrors, mapUpdateEndpointResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -208,6 +208,7 @@ export class ExchangesService {
      *
      * A request captured several times is listed once, as its latest capture.
      * `hidden` lists those the filter or the scope excludes, in place of the others.
+     * `endpoint_id` lists those of one endpoint of the map, whatever their scope.
      */
     public static readExchanges<ThrowOnError extends boolean = true>(options: Options<exchangesReadExchangesData, ThrowOnError>) {
         return (options.client ?? client).get<exchangesReadExchangesResponses, exchangesReadExchangesErrors, ThrowOnError>({
@@ -254,6 +255,116 @@ export class FilterService {
         return (options.client ?? client).put<filterSaveFilterResponses, filterSaveFilterErrors, ThrowOnError>({
             responseType: 'json',
             url: '/api/v1/projects/{project_id}/filter/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class MapService {
+    /**
+     * Read Map
+     *
+     * The endpoints of the application, grouped in functional areas.
+     */
+    public static readMap<ThrowOnError extends boolean = true>(options: Options<mapReadMapData, ThrowOnError>) {
+        return (options.client ?? client).get<mapReadMapResponses, mapReadMapErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Area
+     *
+     * Add an empty area.
+     */
+    public static createArea<ThrowOnError extends boolean = true>(options: Options<mapCreateAreaData, ThrowOnError>) {
+        return (options.client ?? client).post<mapCreateAreaResponses, mapCreateAreaErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/areas',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Area
+     *
+     * Delete an area, and keep its endpoints.
+     */
+    public static deleteArea<ThrowOnError extends boolean = true>(options: Options<mapDeleteAreaData, ThrowOnError>) {
+        return (options.client ?? client).delete<mapDeleteAreaResponses, mapDeleteAreaErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/areas/{area_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Rename Area
+     *
+     * Rename an area. New traffic keeps landing in it.
+     */
+    public static renameArea<ThrowOnError extends boolean = true>(options: Options<mapRenameAreaData, ThrowOnError>) {
+        return (options.client ?? client).put<mapRenameAreaResponses, mapRenameAreaErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/areas/{area_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Create Endpoint
+     *
+     * Add an endpoint by hand. Matching traffic goes to it, past and future.
+     */
+    public static createEndpoint<ThrowOnError extends boolean = true>(options: Options<mapCreateEndpointData, ThrowOnError>) {
+        return (options.client ?? client).post<mapCreateEndpointResponses, mapCreateEndpointErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/endpoints',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Endpoint
+     *
+     * One endpoint, with the parameters seen in its latest requests.
+     */
+    public static readEndpoint<ThrowOnError extends boolean = true>(options: Options<mapReadEndpointData, ThrowOnError>) {
+        return (options.client ?? client).get<mapReadEndpointResponses, mapReadEndpointErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/endpoints/{endpoint_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Endpoint
+     *
+     * Change the path, move to another area (null: back to the automatic one),
+     * remove or restore. Syncs respect all of it.
+     */
+    public static updateEndpoint<ThrowOnError extends boolean = true>(options: Options<mapUpdateEndpointData, ThrowOnError>) {
+        return (options.client ?? client).patch<mapUpdateEndpointResponses, mapUpdateEndpointErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/map/endpoints/{endpoint_id}',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

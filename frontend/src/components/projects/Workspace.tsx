@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, Outlet } from "@tanstack/react-router"
-import { ExchangeList } from "@/components/exchanges/ExchangeList"
+import { Rail } from "@/components/map/Rail"
 import { errorMessage, projectQuery } from "@/lib/api"
 
 /** The three panes of an open project; the center one follows the URL. */
@@ -23,7 +23,7 @@ export function Workspace({ projectId }: { projectId: string }) {
 
   return (
     <div className="main">
-      <ExchangeList projectId={projectId} />
+      <Rail projectId={projectId} />
       <Outlet />
       <aside className="notes" aria-label="Notes">
         <div className="nhead">Notes</div>

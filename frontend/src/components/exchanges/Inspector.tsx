@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { EyeOff, FileDigit, ImageOff, Scissors } from "lucide-react"
 import { useState } from "react"
 import type { ExchangeDetail } from "@/client"
+import { RouteStrip } from "@/components/map/RouteStrip"
 import { errorMessage, exchangeQuery } from "@/lib/api"
 import { Status } from "./Status"
 
@@ -169,6 +170,13 @@ export function Inspector({
   return (
     <main className="center">
       <div className="insphead">
+        {exchange.endpoint_id && (
+          <RouteStrip
+            projectId={projectId}
+            endpointId={exchange.endpoint_id}
+            showPath
+          />
+        )}
         <Link
           to="/projects/$projectId"
           params={{ projectId }}

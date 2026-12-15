@@ -1,12 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { EyeOff, LayoutDashboard, Scissors } from "lucide-react"
+import { EyeOff, Scissors } from "lucide-react"
 import { useState } from "react"
 import type { ExchangeSummary } from "@/client"
 import { burpQuery, errorMessage, exchangesQuery } from "@/lib/api"
 import { Status } from "./Status"
 
-function Row({
+export function ExchangeRow({
   projectId,
   exchange,
 }: {
@@ -51,7 +51,7 @@ function Row({
   )
 }
 
-function Vacant() {
+export function Vacant() {
   const { data: burp } = useQuery(burpQuery)
   if (burp && burp.state !== "connected") {
     return <p className="vacant">{burp.detail}</p>
@@ -67,22 +67,15 @@ function Vacant() {
 /** Captured requests, newest first; a repeated one is listed once. */
 export function ExchangeList({ projectId }: { projectId: string }) {
   const [showHidden, setShowHidden] = useState(false)
-  const list = useInfiniteQuery(exchangesQuery(projectId, showHidden))
+  const list = useInfiniteQuery(
+    exchangesQuery(projectId, { hidden: showHidden }),
+  )
   const pages = list.data?.pages
   const count = pages?.[0]?.count ?? 0
   const hidden = pages?.[0]?.hidden ?? 0
 
   return (
-    <nav className="rail" aria-label="Captured requests">
-      <Link
-        to="/projects/$projectId"
-        params={{ projectId }}
-        activeOptions={{ exact: true }}
-        className="overview"
-      >
-        <LayoutDashboard size={15} strokeWidth={2.25} aria-hidden="true" />
-        Project overview
-      </Link>
+    <>
       <h2 className="xhead">
         {showHidden ? "Hidden requests" : "Captured requests"}
         {!!count && <span>{count.toLocaleString()}</span>}
@@ -127,7 +120,11 @@ export function ExchangeList({ projectId }: { projectId: string }) {
       <ul>
         {pages?.flatMap((page) =>
           page.data.map((exchange) => (
-            <Row key={exchange.id} projectId={projectId} exchange={exchange} />
+            <ExchangeRow
+              key={exchange.id}
+              projectId={projectId}
+              exchange={exchange}
+            />
           )),
         )}
       </ul>
@@ -141,6 +138,6 @@ export function ExchangeList({ projectId }: { projectId: string }) {
           {list.isFetchingNextPage ? "Loading…" : "Show older requests"}
         </button>
       )}
-    </nav>
+    </>
   )
 }

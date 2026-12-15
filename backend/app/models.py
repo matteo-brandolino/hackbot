@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from pydantic import field_validator
 from sqlalchemy import ARRAY, Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
@@ -170,6 +171,123 @@ class LeftOut(SQLModel):
 
 
 # ---------------------------------------------------------------------------
+# The map: logical endpoints, grouped in functional areas. See app/app_map.py.
+# ---------------------------------------------------------------------------
+
+
+class FunctionalArea(SQLModel, table=True):
+    __tablename__ = "functional_area"
+    __table_args__ = (UniqueConstraint("project_id", "host", "prefix"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    project_id: uuid.UUID = Field(foreign_key="project.id", ondelete="CASCADE")
+    name: str
+    position: int
+    # Which traffic lands here by itself; None for an area created by hand.
+    host: str | None = None
+    prefix: str | None = None
+    # Renamed by hand: kept even when empty.
+    edited: bool = False
+    # Kept, so that the next sync does not create it again.
+    removed: bool = False
+
+
+class Endpoint(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("project_id", "key"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    project_id: uuid.UUID = Field(foreign_key="project.id", ondelete="CASCADE")
+    area_id: uuid.UUID | None = Field(
+        default=None, foreign_key="functional_area.id", ondelete="SET NULL", index=True
+    )
+    host: str
+    # With placeholders, and without query: /user/{id}
+    path: str
+    key: bytes
+    # The path was written by hand: matching traffic goes here.
+    pinned: bool = False
+    # The area was chosen by hand.
+    placed: bool = False
+    # Kept, so that the next sync does not create it again.
+    removed: bool = False
+
+
+class EndpointScope(StrEnum):
+    no_scope = "no_scope"
+    in_scope = "in_scope"
+    out_of_scope = "out_of_scope"
+    # Some of its requests are in scope and some are not.
+    mixed = "mixed"
+
+
+class EndpointSummary(SQLModel):
+    id: uuid.UUID
+    area_id: uuid.UUID | None
+    host: str
+    path: str
+    methods: list[str]
+    # Requests captured, repeated ones included.
+    hits: int
+    scope: EndpointScope
+
+
+class AreaPublic(SQLModel):
+    id: uuid.UUID
+    name: str
+    host: str | None
+    # Only files that are read: listed last.
+    static: bool
+    endpoints: list[EndpointSummary]
+
+
+class MapPublic(SQLModel):
+    areas: list[AreaPublic]
+    # In no area: theirs was deleted.
+    loose: list[EndpointSummary]
+    removed: list[EndpointSummary]
+
+
+class ParameterPlace(StrEnum):
+    path = "path"
+    query = "query"
+    body = "body"
+
+
+class Parameter(SQLModel):
+    place: ParameterPlace
+    name: str
+    values: list[str]
+
+
+class EndpointDetail(EndpointSummary):
+    removed: bool
+    parameters: list[Parameter]
+
+
+class AreaInput(SQLModel):
+    name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class EndpointCreate(SQLModel):
+    host: str = Field(min_length=1, max_length=260)
+    path: str = Field(max_length=2000)
+    area_id: uuid.UUID | None = None
+
+
+class EndpointUpdate(SQLModel):
+    """Only the fields sent are changed."""
+
+    path: str | None = Field(default=None, max_length=2000)
+    area_id: uuid.UUID | None = None
+    removed: bool | None = None
+
+
+# ---------------------------------------------------------------------------
 # Exchange: one request and its response, as captured by Burp.
 # ---------------------------------------------------------------------------
 
@@ -216,6 +334,10 @@ class Exchange(ExchangeBase, table=True):
     # Same method, host, path with query, and request body: the same request,
     # captured again. Listed once, every capture is kept.
     dedup_key: bytes
+    # None for noise, which is not on the map.
+    endpoint_id: uuid.UUID | None = Field(
+        default=None, foreign_key="endpoint.id", ondelete="SET NULL", index=True
+    )
     excluded_by: Exclusion | None = Field(default=None, sa_type=String(10))
     # Size of a media body that was not stored.
     response_omitted_size: int | None = None
@@ -265,6 +387,7 @@ class ExchangeDetail(ExchangeSummary):
     response_binary_size: int | None
     response_omitted_size: int | None
     excluded_by: Exclusion | None
+    endpoint_id: uuid.UUID | None
     # Every capture of this request, this one included, newest first.
     captures: list[Capture]
 
