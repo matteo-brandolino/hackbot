@@ -43,7 +43,7 @@ export function Station({
         <span className="stop-path">
           <bdi>{endpoint.path}</bdi>
         </span>
-        <NoteCount count={endpoint.notes} />
+        <NoteCount item={endpoint} />
         <span className="stop-verbs">{endpoint.methods.join(" ")}</span>
         {out && <Ban size={12} role="img" aria-label="Out of scope" />}
         {endpoint.scope === "mixed" && (

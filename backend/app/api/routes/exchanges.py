@@ -15,6 +15,7 @@ from app.models import (
     ExchangeDetail,
     ExchangesPublic,
     ExchangeSummary,
+    NoteStatus,
     SyncResult,
 )
 from app.notes import count_request_notes
@@ -87,9 +88,15 @@ def read_exchanges(
         .limit(limit)
     )
     notes = count_request_notes(session, project.id)
+    suggested = count_request_notes(session, project.id, NoteStatus.suggestion)
     data = [
         ExchangeSummary.model_validate(
-            exchange, update={"hits": hits, "notes": notes[exchange.dedup_key]}
+            exchange,
+            update={
+                "hits": hits,
+                "notes": notes[exchange.dedup_key],
+                "suggested_notes": suggested[exchange.dedup_key],
+            },
         )
         for exchange, hits in rows
     ]
@@ -130,11 +137,14 @@ def read_exchange(
         .order_by(col(Exchange.position).desc())
         .limit(MAX_CAPTURES)
     )
+    notes = count_request_notes(session, project.id)
+    suggested = count_request_notes(session, project.id, NoteStatus.suggestion)
     return ExchangeDetail.model_validate(
         exchange,
         update={
             "hits": hits,
-            "notes": count_request_notes(session, project.id)[exchange.dedup_key],
+            "notes": notes[exchange.dedup_key],
+            "suggested_notes": suggested[exchange.dedup_key],
             "captures": [
                 Capture(id=c.id, status=c.status, time=c.captured_at or c.synced_at)
                 for c in captures

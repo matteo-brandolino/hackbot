@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, llmReadSettingsData, llmReadSettingsResponses, llmReadStatusData, llmReadStatusResponses, llmSaveSettingsData, llmSaveSettingsErrors, llmSaveSettingsResponses, mapCreateAreaData, mapCreateAreaErrors, mapCreateAreaResponses, mapCreateEndpointData, mapCreateEndpointErrors, mapCreateEndpointResponses, mapDeleteAreaData, mapDeleteAreaErrors, mapDeleteAreaResponses, mapReadEndpointData, mapReadEndpointErrors, mapReadEndpointResponses, mapReadMapData, mapReadMapErrors, mapReadMapResponses, mapRenameAreaData, mapRenameAreaErrors, mapRenameAreaResponses, mapUpdateEndpointData, mapUpdateEndpointErrors, mapUpdateEndpointResponses, notesCreateNoteData, notesCreateNoteErrors, notesCreateNoteResponses, notesDeleteNoteData, notesDeleteNoteErrors, notesDeleteNoteResponses, notesEditNoteData, notesEditNoteErrors, notesEditNoteResponses, notesReadNotesData, notesReadNotesErrors, notesReadNotesResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, suggestionsReadSuggestionsData, suggestionsReadSuggestionsErrors, suggestionsReadSuggestionsResponses, suggestionsReviewData, suggestionsReviewErrors, suggestionsReviewResponses, suggestionsSuggestData, suggestionsSuggestErrors, suggestionsSuggestResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { burpReadStatusData, burpReadStatusResponses, exchangesReadExchangeData, exchangesReadExchangeErrors, exchangesReadExchangeResponses, exchangesReadExchangesData, exchangesReadExchangesErrors, exchangesReadExchangesResponses, exchangesSyncData, exchangesSyncErrors, exchangesSyncResponses, filterReadFilterData, filterReadFilterErrors, filterReadFilterResponses, filterSaveFilterData, filterSaveFilterErrors, filterSaveFilterResponses, llmReadSettingsData, llmReadSettingsResponses, llmReadStatusData, llmReadStatusResponses, llmSaveSettingsData, llmSaveSettingsErrors, llmSaveSettingsResponses, mapCreateAreaData, mapCreateAreaErrors, mapCreateAreaResponses, mapCreateEndpointData, mapCreateEndpointErrors, mapCreateEndpointResponses, mapDeleteAreaData, mapDeleteAreaErrors, mapDeleteAreaResponses, mapReadEndpointData, mapReadEndpointErrors, mapReadEndpointResponses, mapReadMapData, mapReadMapErrors, mapReadMapResponses, mapRenameAreaData, mapRenameAreaErrors, mapRenameAreaResponses, mapUpdateEndpointData, mapUpdateEndpointErrors, mapUpdateEndpointResponses, notesAskData, notesAskErrors, notesAskResponses, notesCreateNoteData, notesCreateNoteErrors, notesCreateNoteResponses, notesDeleteNoteData, notesDeleteNoteErrors, notesDeleteNoteResponses, notesEditNoteData, notesEditNoteErrors, notesEditNoteResponses, notesPromoteNoteData, notesPromoteNoteErrors, notesPromoteNoteResponses, notesReadNotesData, notesReadNotesErrors, notesReadNotesResponses, projectsCreateProjectData, projectsCreateProjectErrors, projectsCreateProjectResponses, projectsDeleteProjectData, projectsDeleteProjectErrors, projectsDeleteProjectResponses, projectsReadProjectData, projectsReadProjectErrors, projectsReadProjectResponses, projectsReadProjectsData, projectsReadProjectsResponses, scopeCheckUrlData, scopeCheckUrlErrors, scopeCheckUrlResponses, scopeConfirmScopeData, scopeConfirmScopeErrors, scopeConfirmScopeResponses, scopeExtractData, scopeExtractErrors, scopeExtractResponses, scopeReadScopeData, scopeReadScopeErrors, scopeReadScopeResponses, scopeRemoveScopeData, scopeRemoveScopeErrors, scopeRemoveScopeResponses, suggestionsReadSuggestionsData, suggestionsReadSuggestionsErrors, suggestionsReadSuggestionsResponses, suggestionsReviewData, suggestionsReviewErrors, suggestionsReviewResponses, suggestionsSuggestData, suggestionsSuggestErrors, suggestionsSuggestResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -500,9 +500,40 @@ export class NotesService {
     }
     
     /**
+     * Ask
+     *
+     * Ask the AI to comment on an endpoint or a request. The answer is kept as a
+     * suggestion.
+     */
+    public static ask<ThrowOnError extends boolean = true>(options: Options<notesAskData, ThrowOnError>) {
+        return (options.client ?? client).post<notesAskResponses, notesAskErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/notes/ask',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Promote Note
+     *
+     * Turn a suggestion into a confirmed note. Its author stays the model.
+     */
+    public static promoteNote<ThrowOnError extends boolean = true>(options: Options<notesPromoteNoteData, ThrowOnError>) {
+        return (options.client ?? client).post<notesPromoteNoteResponses, notesPromoteNoteErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/projects/{project_id}/notes/{note_id}/promote',
+            ...options
+        });
+    }
+    
+    /**
      * Delete Note
      *
-     * Delete a note for good.
+     * Delete a note for good, or dismiss a suggestion.
      */
     public static deleteNote<ThrowOnError extends boolean = true>(options: Options<notesDeleteNoteData, ThrowOnError>) {
         return (options.client ?? client).delete<notesDeleteNoteResponses, notesDeleteNoteErrors, ThrowOnError>({

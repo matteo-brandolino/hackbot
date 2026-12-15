@@ -277,6 +277,8 @@ class EndpointSummary(SQLModel):
     scope: EndpointScope
     # On the endpoint and on its requests.
     notes: int
+    # From the AI, to be decided on.
+    suggested_notes: int
 
 
 class AreaPublic(SQLModel):
@@ -308,6 +310,12 @@ class NoteLevel(StrEnum):
     exchange = "exchange"
 
 
+class NoteStatus(StrEnum):
+    # From the AI, until the hunter promotes or dismisses it.
+    suggestion = "suggestion"
+    confirmed = "confirmed"
+
+
 class NoteInput(SQLModel):
     # Markdown.
     body: str = Field(max_length=100_000)
@@ -326,6 +334,12 @@ class NoteCreate(NoteInput):
     target_id: uuid.UUID
 
 
+class NoteAsk(SQLModel):
+    level: NoteLevel
+    target_id: uuid.UUID
+    question: str = Field(default="", max_length=2000)
+
+
 class Note(SQLModel, table=True):
     __table_args__ = (Index("ix_note_target", "project_id", "level", "target_id"),)
 
@@ -338,6 +352,13 @@ class Note(SQLModel, table=True):
     body: str
     # "human", or the name of a model.
     author: str = HUMAN
+    status: NoteStatus = Field(
+        default=NoteStatus.confirmed,
+        sa_type=String(10),
+        sa_column_kwargs={"server_default": "confirmed"},
+    )
+    # What the AI did not see of the traffic it comments on.
+    left_out: str | None = None
     created_at: datetime = Field(default_factory=get_datetime_utc)
     edited_at: datetime | None = None
 
@@ -350,6 +371,8 @@ class NotePublic(SQLModel):
     target: str
     body: str
     author: str
+    status: NoteStatus
+    left_out: str | None
     created_at: datetime
     edited_at: datetime | None
 
@@ -501,6 +524,7 @@ class ExchangeSummary(ExchangeBase):
     hits: int
     # On any of its captures.
     notes: int
+    suggested_notes: int
 
 
 class ExchangesPublic(SQLModel):

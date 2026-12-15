@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react"
 
-/** How long something has been going on. */
-export function Seconds() {
-  const [seconds, setSeconds] = useState(0)
+/** How long something has been going on; `since` is in milliseconds. */
+export function Seconds({ since }: { since?: number }) {
+  const [start] = useState(() => since ?? Date.now())
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  return <span aria-hidden="true">{seconds} s</span>
+  return (
+    <span aria-hidden="true">
+      {Math.max(0, Math.round((now - start) / 1000))} s
+    </span>
+  )
 }

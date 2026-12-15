@@ -155,6 +155,10 @@ export type EndpointDetail = {
      */
     notes: number;
     /**
+     * Suggested Notes
+     */
+    suggested_notes: number;
+    /**
      * Removed
      */
     removed: boolean;
@@ -202,6 +206,10 @@ export type EndpointSummary = {
      * Notes
      */
     notes: number;
+    /**
+     * Suggested Notes
+     */
+    suggested_notes: number;
 };
 
 /**
@@ -284,6 +292,10 @@ export type ExchangeDetail = {
      * Notes
      */
     notes: number;
+    /**
+     * Suggested Notes
+     */
+    suggested_notes: number;
     /**
      * Synced At
      */
@@ -379,6 +391,10 @@ export type ExchangeSummary = {
      * Notes
      */
     notes: number;
+    /**
+     * Suggested Notes
+     */
+    suggested_notes: number;
 };
 
 /**
@@ -543,6 +559,21 @@ export type Message = {
 };
 
 /**
+ * NoteAsk
+ */
+export type NoteAsk = {
+    level: NoteLevel;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Question
+     */
+    question?: string;
+};
+
+/**
  * NoteCreate
  */
 export type NoteCreate = {
@@ -597,6 +628,11 @@ export type NotePublic = {
      * Author
      */
     author: string;
+    status: NoteStatus;
+    /**
+     * Left Out
+     */
+    left_out: string | null;
     /**
      * Created At
      */
@@ -606,6 +642,11 @@ export type NotePublic = {
      */
     edited_at: string | null;
 };
+
+/**
+ * NoteStatus
+ */
+export type NoteStatus = 'suggestion' | 'confirmed';
 
 /**
  * NotesPublic
@@ -1802,6 +1843,70 @@ export type notesCreateNoteResponses = {
 };
 
 export type notesCreateNoteResponse = notesCreateNoteResponses[keyof notesCreateNoteResponses];
+
+export type notesAskData = {
+    body: NoteAsk;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/notes/ask';
+};
+
+export type notesAskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesAskError = notesAskErrors[keyof notesAskErrors];
+
+export type notesAskResponses = {
+    /**
+     * Successful Response
+     */
+    201: NotePublic;
+};
+
+export type notesAskResponse = notesAskResponses[keyof notesAskResponses];
+
+export type notesPromoteNoteData = {
+    body?: never;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/notes/{note_id}/promote';
+};
+
+export type notesPromoteNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesPromoteNoteError = notesPromoteNoteErrors[keyof notesPromoteNoteErrors];
+
+export type notesPromoteNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotePublic;
+};
+
+export type notesPromoteNoteResponse = notesPromoteNoteResponses[keyof notesPromoteNoteResponses];
 
 export type notesDeleteNoteData = {
     body?: never;

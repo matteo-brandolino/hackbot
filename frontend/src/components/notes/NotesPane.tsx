@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link, useParams } from "@tanstack/react-router"
-import { StickyNote, UserRound, X } from "lucide-react"
+import { Check, Sparkles, StickyNote, UserRound, X } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
 import { type NoteLevel, type NotePublic, NotesService } from "@/client"
 import { errorMessage, notesQuery } from "@/lib/api"
+import { AskAI } from "./AskAI"
 import { Markdown } from "./Markdown"
+import { useNotesChanged } from "./useNotesChanged"
 
 const LEVELS: Record<NoteLevel, { on: string; related: string }> = {
   project: { on: "project", related: "Elsewhere in this project" },
@@ -14,18 +16,9 @@ const LEVELS: Record<NoteLevel, { on: string; related: string }> = {
 }
 
 function useNoteChange<T>(projectId: string, change: (value: T) => unknown) {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (value: T) => change(value),
-    // The map and the request lists count the notes.
-    onSuccess: () =>
-      Promise.all(
-        ["map", "exchanges"].map((key) =>
-          queryClient.invalidateQueries({
-            queryKey: ["projects", projectId, key],
-          }),
-        ),
-      ),
+    onSuccess: useNotesChanged(projectId),
   })
 }
 
@@ -190,12 +183,21 @@ function NoteCard({
   const remove = useNoteChange(projectId, () =>
     NotesService.deleteNote({ path }),
   )
+  const promote = useNoteChange(projectId, () =>
+    NotesService.promoteNote({ path }),
+  )
+  const suggestion = note.status === "suggestion"
+  const byHuman = note.author === "human"
+  const Author = byHuman ? UserRound : Sparkles
+  const failure = remove.error ?? promote.error
   return (
-    <article className="note human">
+    <article className={`note ${suggestion ? "ai" : "human"}`}>
       {children}
       <header className="nmeta">
-        <UserRound size={14} strokeWidth={2.5} aria-hidden="true" />
-        <strong>{note.author === "human" ? "You" : note.author}</strong>
+        <Author size={14} strokeWidth={2.5} aria-hidden="true" />
+        <strong>{byHuman ? "You" : note.author}</strong>
+        {suggestion && <span className="unsure">AI suggestion</span>}
+        {!suggestion && !byHuman && <span>confirmed by you</span>}
         <time dateTime={note.created_at}>{when(note.created_at)}</time>
         {note.edited_at && (
           <span title={`Edited ${when(note.edited_at)}`}>edited</span>
@@ -214,13 +216,39 @@ function NoteCard({
       ) : (
         <>
           <Markdown text={note.body} />
-          {remove.isError && (
+          {note.left_out && (
+            <details className="excerpt">
+              <summary>The AI read an excerpt</summary>
+              <p>It did not see: {note.left_out}.</p>
+            </details>
+          )}
+          {failure && (
             <p className="problem" role="alert">
-              {errorMessage(remove.error)}
+              {errorMessage(failure)}
             </p>
           )}
           <div className="nact">
-            {mode === "read" ? (
+            {suggestion ? (
+              <>
+                <button
+                  type="button"
+                  className="btn confirm"
+                  disabled={promote.isPending || remove.isPending}
+                  onClick={() => promote.mutate(undefined)}
+                >
+                  <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                  Confirm note
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={promote.isPending || remove.isPending}
+                  onClick={() => remove.mutate(undefined)}
+                >
+                  Dismiss
+                </button>
+              </>
+            ) : mode === "read" ? (
               <>
                 <button
                   type="button"
@@ -300,6 +328,14 @@ function Notes({
         action="Add note"
         onSave={create.mutateAsync}
       />
+      {(level === "endpoint" || level === "exchange") && (
+        <AskAI
+          projectId={projectId}
+          level={level}
+          targetId={targetId}
+          what={on}
+        />
+      )}
       {data.related.length > 0 && (
         <section className="nrelated">
           <h3>{related}</h3>

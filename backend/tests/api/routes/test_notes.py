@@ -1,10 +1,13 @@
+import json
 from typing import Any
 
 import pytest
 
 from tests.api.routes.test_app_map import Map, app_map
 from tests.api.routes.test_exchanges import url
+from tests.api.routes.test_exchanges_extension import HEAD
 from tests.api.routes.test_filter import save
+from tests.conftest import FakeLLM
 
 __all__ = ["app_map", "url"]  # the fixtures
 
@@ -146,3 +149,95 @@ def test_notes_belong_to_their_project(app_map: Map, notes: Notes) -> None:
     assert notes.client.delete(where + note["id"]).status_code == 404
     wrong = {"level": "area", "target_id": endpoint, "body": "x"}
     assert notes.client.post(notes.url, json=wrong).status_code == 404
+
+
+def ask(notes: Notes, level: str, target_id: str, question: str = "") -> Any:
+    body = {"level": level, "target_id": target_id, "question": question}
+    return notes.client.post(f"{notes.url}ask", json=body)
+
+
+def comment(text: str) -> str:
+    return json.dumps({"comment": text})
+
+
+def test_promoting_a_suggestion(app_map: Map, notes: Notes, llm: FakeLLM) -> None:
+    app_map.browse("/a")
+    request = exchange_id(app_map, "/a")
+    llm.content = comment("Check **this**.")
+    response = ask(notes, "exchange", request, "Is it safe?")
+    assert response.status_code == 201, response.text
+    note = response.json()
+    assert note["body"] == "> Is it safe?\n\nCheck **this**."
+    assert (note["author"], note["status"]) == ("test-model", "suggestion")
+    assert note["left_out"] is None
+
+    def counts() -> tuple[int, int]:
+        endpoint = app_map.endpoint("/a")
+        return endpoint["notes"], endpoint["suggested_notes"]
+
+    assert counts() == (0, 1)
+    where = notes.url + note["id"]
+    assert notes.client.put(where, json={"body": "x"}).status_code == 409
+    promoted = notes.client.post(f"{where}/promote").json()
+    assert (promoted["author"], promoted["status"]) == ("test-model", "confirmed")
+    assert counts() == (1, 0)
+    assert notes.client.put(where, json={"body": "x"}).status_code == 200
+
+
+def test_dismissing_a_suggestion(app_map: Map, notes: Notes, llm: FakeLLM) -> None:
+    app_map.browse("/a")
+    endpoint = app_map.endpoint("/a")["id"]
+    llm.content = comment("Nothing here.")
+    note = ask(notes, "endpoint", endpoint).json()
+    assert notes.read("endpoint", endpoint)[0] == ["Nothing here."]
+    assert notes.client.delete(notes.url + note["id"]).status_code == 200
+    assert notes.read("endpoint", endpoint)[0] == []
+
+
+def test_what_the_ai_reads(app_map: Map, notes: Notes, llm: FakeLLM) -> None:
+    users = [{"id": n, "bio": "b" * 300} for n in range(2000)]
+    request = b"PUT /u/7?x=1 HTTP/2\r\nHost: shop.example.com\r\n\r\n"
+    app_map.burp.capture(request, HEAD + json.dumps(users).encode())
+    app_map.browse("/u/8")
+    rules = {
+        "program_rules": "No scanners.",
+        "rules": [{"pattern": "*.example.com", "classification": "in_scope"}],
+    }
+    notes.client.put(app_map.url.replace("/map/", "/scope/"), json=rules)
+    llm.content = comment("ok")
+    endpoint = app_map.endpoint("/u/{id}")["id"]
+    note = ask(notes, "endpoint", endpoint, "Who am I?").json()
+    system, user = (m["content"] for m in llm.requests[-1]["messages"])
+    assert "No scanners." in system
+    assert "Endpoint: shop.example.com/u/{id}" in user
+    assert "PUT /u/7?x=1 HTTP/2" in user
+    assert "GET /u/8 HTTP/" in user
+    assert "Left out of this response: " in user
+    assert "The tester asks: Who am I?" in user
+    assert "PUT response: " in note["left_out"]
+    assert "list items (body)" in note["left_out"]
+    assert len(user) < 80_000
+
+
+def test_asking_when_it_cannot_work(app_map: Map, notes: Notes, llm: FakeLLM) -> None:
+    app_map.browse("/a")
+    request = exchange_id(app_map, "/a")
+    assert ask(notes, "project", notes.project).status_code == 422
+    llm.content = comment(" ")
+    assert ask(notes, "exchange", request).status_code == 502
+    llm.offline = True
+    assert ask(notes, "exchange", request).status_code == 503
+    assert notes.read("exchange", request) == ([], [])
+    added = {"host": "shop.example.com", "path": "/never/seen"}
+    empty = notes.client.post(f"{app_map.url}endpoints", json=added).json()["id"]
+    assert ask(notes, "endpoint", empty).status_code == 409
+
+
+def test_suggestions_follow_endpoints_that_merge(
+    app_map: Map, notes: Notes, llm: FakeLLM
+) -> None:
+    app_map.browse(*[f"/p/item-{n}x" for n in range(7)])
+    llm.content = comment("S")
+    ask(notes, "endpoint", app_map.endpoint("/p/item-2x")["id"])
+    app_map.browse("/p/item-7x")
+    assert notes.on_endpoint("/p/{slug}") == ["S"]

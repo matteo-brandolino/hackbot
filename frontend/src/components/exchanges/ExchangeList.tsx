@@ -37,7 +37,7 @@ export function ExchangeRow({
               aria-label="Incomplete"
             />
           )}
-          <NoteCount count={exchange.notes} />
+          <NoteCount item={exchange} />
           {exchange.hits > 1 && (
             <span
               className="xhits"

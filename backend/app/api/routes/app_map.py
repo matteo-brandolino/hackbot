@@ -25,6 +25,7 @@ from app.models import (
     MapPublic,
     Note,
     NoteLevel,
+    NoteStatus,
     Project,
     ScopeRuleInput,
     Verdict,
@@ -95,6 +96,7 @@ def summaries(
         )
     }
     notes = count_endpoint_notes(session, project.id)
+    suggested = count_endpoint_notes(session, project.id, NoteStatus.suggestion)
     found = []
     for endpoint in endpoints:
         methods, hits, outside = traffic.get(endpoint.id, ([], 0, 0))
@@ -105,6 +107,7 @@ def summaries(
                 "hits": hits,
                 "scope": scope,
                 "notes": notes[endpoint.id],
+                "suggested_notes": suggested[endpoint.id],
             }
             found.append(EndpointSummary.model_validate(endpoint, update=update))
     return sorted(found, key=lambda e: (e.host, e.path))
