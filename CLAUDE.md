@@ -21,6 +21,9 @@ When a decision is made, record it in the relevant file before moving on; do not
 
 **Phase 2 — Analysis & flows (not yet speced).**
 - API-flow graph with **React Flow**, styled as a transit diagram (nodes = endpoints/stops, edges = sequence/dependency), grouped by functional area.
+- **Chat over chosen calls** (asked for by the hunter, 2026-12-15; to be speced later). A chat inside a project where the hunter decides which captured calls are in the context of the session, adds or removes them along the way, and the AI reads them together to cross them (e.g. the same request made by two users, or an id that one response gives and another request accepts).
+  - Implied by the local model: room is limited (about 70 KB of calls and conversation with 32,768 tokens), so show how full the context is and never cut silently.
+  - Proposed, not decided: answers cite the calls they rely on; the AI may propose a call to add but not read it on its own; a saved answer becomes a confirmed note; cookies and tokens are sent as they are while the model is local; plain code points out values shared between calls; the chat is read-only.
 - AI vulnerability analysis + **vulnerability lifecycle** (hypothesis → testing → confirmed → reported → dismissed; confidence; class; linked evidence).
 - **Hard Mode / Regolo** provider + per-task LLM routing — reasoning & report-writing go to Regolo; **exploit/payload generation stays on the local abliterated model** (safety-tuned models may refuse).
 - Human-approved PoC/payload preparation (no auto-sending of attack traffic).
