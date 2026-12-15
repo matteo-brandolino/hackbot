@@ -7,6 +7,7 @@ import "@/components/exchanges/exchanges.css"
 import "@/components/filter/filter.css"
 import "@/components/map/map.css"
 import "@/components/map/suggestions.css"
+import "@/components/notes/notes.css"
 import "@/components/settings/settings.css"
 
 export const Route = createRootRoute({

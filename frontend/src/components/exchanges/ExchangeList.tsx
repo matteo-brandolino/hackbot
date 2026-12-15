@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { EyeOff, Scissors } from "lucide-react"
 import { useState } from "react"
 import type { ExchangeSummary } from "@/client"
+import { NoteCount } from "@/components/notes/NoteCount"
 import { burpQuery, errorMessage, exchangesQuery } from "@/lib/api"
 import { Status } from "./Status"
 
@@ -36,6 +37,7 @@ export function ExchangeRow({
               aria-label="Incomplete"
             />
           )}
+          <NoteCount count={exchange.notes} />
           {exchange.hits > 1 && (
             <span
               className="xhits"

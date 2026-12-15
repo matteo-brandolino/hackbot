@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, Outlet } from "@tanstack/react-router"
 import { Rail } from "@/components/map/Rail"
+import { NotesPane } from "@/components/notes/NotesPane"
 import { errorMessage, projectQuery } from "@/lib/api"
 
 /** The three panes of an open project; the center one follows the URL. */
@@ -25,10 +26,7 @@ export function Workspace({ projectId }: { projectId: string }) {
     <div className="main">
       <Rail projectId={projectId} />
       <Outlet />
-      <aside className="notes" aria-label="Notes">
-        <div className="nhead">Notes</div>
-        <p className="vacant">You'll be able to keep notes on requests here.</p>
-      </aside>
+      <NotesPane projectId={projectId} />
     </div>
   )
 }

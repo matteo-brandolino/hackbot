@@ -6,6 +6,7 @@ from app.api.routes import (
     exchanges,
     filter,
     llm,
+    notes,
     projects,
     scope,
     suggestions,
@@ -22,3 +23,4 @@ api_router.include_router(filter.router)
 api_router.include_router(app_map.router)
 api_router.include_router(suggestions.router)
 api_router.include_router(llm.router)
+api_router.include_router(notes.router)

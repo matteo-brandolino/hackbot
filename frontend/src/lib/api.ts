@@ -6,6 +6,8 @@ import {
   FilterService,
   LlmService,
   MapService,
+  type NoteLevel,
+  NotesService,
   ProjectsService,
   ScopeService,
   SuggestionsService,
@@ -65,6 +67,23 @@ export const suggestionsQuery = (projectId: string) =>
       (
         await SuggestionsService.readSuggestions({
           path: { project_id: projectId },
+        })
+      ).data,
+  })
+
+/** Under "map", because a change of the map can move notes. */
+export const notesQuery = (
+  projectId: string,
+  level: NoteLevel,
+  targetId: string,
+) =>
+  queryOptions({
+    queryKey: ["projects", projectId, "map", "notes", level, targetId],
+    queryFn: async () =>
+      (
+        await NotesService.readNotes({
+          path: { project_id: projectId },
+          query: { level, target_id: targetId },
         })
       ).data,
   })

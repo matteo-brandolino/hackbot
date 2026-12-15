@@ -17,6 +17,7 @@ from app.models import (
     ExchangeSummary,
     SyncResult,
 )
+from app.notes import count_request_notes
 
 # Captures of one request listed with it: polling can make thousands.
 MAX_CAPTURES = 100
@@ -85,8 +86,11 @@ def read_exchanges(
         .offset(offset)
         .limit(limit)
     )
+    notes = count_request_notes(session, project.id)
     data = [
-        ExchangeSummary.model_validate(exchange, update={"hits": hits})
+        ExchangeSummary.model_validate(
+            exchange, update={"hits": hits, "notes": notes[exchange.dedup_key]}
+        )
         for exchange, hits in rows
     ]
     count = session.exec(select(func.count(func.distinct(same))).where(shown)).one()
@@ -130,6 +134,7 @@ def read_exchange(
         exchange,
         update={
             "hits": hits,
+            "notes": count_request_notes(session, project.id)[exchange.dedup_key],
             "captures": [
                 Capture(id=c.id, status=c.status, time=c.captured_at or c.synced_at)
                 for c in captures

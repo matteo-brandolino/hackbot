@@ -7,10 +7,12 @@ import {
   Plus,
   ShieldAlert,
   Sparkles,
+  StickyNote,
 } from "lucide-react"
 import { type CSSProperties, type ReactNode, useState } from "react"
 import { type EndpointSummary, type MapPublic, MapService } from "@/client"
 import { Vacant } from "@/components/exchanges/ExchangeList"
+import { NoteCount } from "@/components/notes/NoteCount"
 import {
   errorMessage,
   exchangeQuery,
@@ -20,7 +22,7 @@ import {
 import { HostName } from "./HostName"
 import { type Line, linesOf, stops } from "./lines"
 
-function Station({
+export function Station({
   projectId,
   endpoint,
   here,
@@ -41,6 +43,7 @@ function Station({
         <span className="stop-path">
           <bdi>{endpoint.path}</bdi>
         </span>
+        <NoteCount count={endpoint.notes} />
         <span className="stop-verbs">{endpoint.methods.join(" ")}</span>
         {out && <Ban size={12} role="img" aria-label="Out of scope" />}
         {endpoint.scope === "mixed" && (
@@ -211,11 +214,24 @@ function AreaLine({
                 </small>
               )}
             </span>
-            <span className="area-count">
-              {out ? "out of scope" : stops(line.endpoints.length)}
+            <span className="area-count" title={stops(line.endpoints.length)}>
+              {out ? "out of scope" : line.endpoints.length}
+              {!out && <span className="sr"> stops</span>}
             </span>
             <ChevronDown size={14} strokeWidth={2.25} aria-hidden="true" />
           </button>
+          {line.id && (
+            <Link
+              to="/projects/$projectId/areas/$areaId"
+              params={{ projectId, areaId: line.id }}
+              className="iconbtn areanotes"
+              aria-label={`Notes on area ${line.name}${line.notes ? `: ${line.notes}` : ""}`}
+              title="Area and its notes"
+            >
+              <StickyNote size={13} strokeWidth={2.25} aria-hidden="true" />
+              {line.notes > 0 && <span>{line.notes}</span>}
+            </Link>
+          )}
           {line.id && (
             <button
               type="button"

@@ -23,10 +23,13 @@ from app.models import (
     Exclusion,
     FunctionalArea,
     MapPublic,
+    Note,
+    NoteLevel,
     Project,
     ScopeRuleInput,
     Verdict,
 )
+from app.notes import count_endpoint_notes, count_notes, move_notes
 from app.paths import STATIC, InvalidTemplate, matches, parse_template
 from app.samples import sample_parameters
 from app.scope import evaluate
@@ -91,12 +94,18 @@ def summaries(
             .group_by(col(Exchange.endpoint_id))
         )
     }
+    notes = count_endpoint_notes(session, project.id)
     found = []
     for endpoint in endpoints:
         methods, hits, outside = traffic.get(endpoint.id, ([], 0, 0))
         if hits or endpoint.pinned:
             scope = _scope_of(endpoint, hits, outside, rules)
-            update = {"methods": sorted(methods), "hits": hits, "scope": scope}
+            update = {
+                "methods": sorted(methods),
+                "hits": hits,
+                "scope": scope,
+                "notes": notes[endpoint.id],
+            }
             found.append(EndpointSummary.model_validate(endpoint, update=update))
     return sorted(found, key=lambda e: (e.host, e.path))
 
@@ -117,6 +126,7 @@ def _to_map(session: Session, project: Project) -> MapPublic:
         .where(~col(FunctionalArea.removed))
         .order_by(col(FunctionalArea.position))
     )
+    notes = count_notes(session, project.id, NoteLevel.area)
     return MapPublic(
         areas=[
             AreaPublic(
@@ -124,6 +134,7 @@ def _to_map(session: Session, project: Project) -> MapPublic:
                 name=a.name,
                 host=a.host,
                 static=a.prefix == STATIC,
+                notes=notes[a.id],
                 endpoints=grouped[a.id],
             )
             for a in sorted(areas, key=lambda a: a.prefix == STATIC)
@@ -195,9 +206,14 @@ def rename_area(
 @router.delete("/areas/{area_id}", response_model=MapPublic)
 def delete_area(session: SessionDep, project: ProjectDep, area_id: uuid.UUID) -> Any:
     """
-    Delete an area, and keep its endpoints.
+    Delete an area. Its endpoints stay, and its notes move to the project.
     """
     area = _get_area(session, project, area_id)
+    for note in session.exec(select(Note).where(Note.target_id == area.id)):
+        note.body = f"From the deleted area “{area.name}”:\n\n{note.body}"
+        note.level = NoteLevel.project
+        note.target_id = project.id
+        session.add(note)
     for endpoint in session.exec(select(Endpoint).where(Endpoint.area_id == area.id)):
         endpoint.area_id = None
         endpoint.placed = False
@@ -312,6 +328,7 @@ def _change_path(session: Session, endpoint: Endpoint, path: str) -> None:
         )
     ).first()
     if same:
+        move_notes(session, same.id, endpoint.id)
         session.delete(same)
         session.flush()
     endpoint.path = path

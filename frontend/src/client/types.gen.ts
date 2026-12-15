@@ -49,6 +49,10 @@ export type AreaPublic = {
      */
     static: boolean;
     /**
+     * Notes
+     */
+    notes: number;
+    /**
      * Endpoints
      */
     endpoints: Array<EndpointSummary>;
@@ -147,6 +151,10 @@ export type EndpointDetail = {
     hits: number;
     scope: EndpointScope;
     /**
+     * Notes
+     */
+    notes: number;
+    /**
      * Removed
      */
     removed: boolean;
@@ -190,6 +198,10 @@ export type EndpointSummary = {
      */
     hits: number;
     scope: EndpointScope;
+    /**
+     * Notes
+     */
+    notes: number;
 };
 
 /**
@@ -268,6 +280,10 @@ export type ExchangeDetail = {
      * Hits
      */
     hits: number;
+    /**
+     * Notes
+     */
+    notes: number;
     /**
      * Synced At
      */
@@ -359,6 +375,10 @@ export type ExchangeSummary = {
      * Hits
      */
     hits: number;
+    /**
+     * Notes
+     */
+    notes: number;
 };
 
 /**
@@ -520,6 +540,85 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * NoteCreate
+ */
+export type NoteCreate = {
+    /**
+     * Body
+     */
+    body: string;
+    level: NoteLevel;
+    /**
+     * Target Id
+     */
+    target_id: string;
+};
+
+/**
+ * NoteInput
+ */
+export type NoteInput = {
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
+ * NoteLevel
+ */
+export type NoteLevel = 'project' | 'area' | 'endpoint' | 'exchange';
+
+/**
+ * NotePublic
+ */
+export type NotePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    level: NoteLevel;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Target
+     */
+    target: string;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Edited At
+     */
+    edited_at: string | null;
+};
+
+/**
+ * NotesPublic
+ */
+export type NotesPublic = {
+    /**
+     * Data
+     */
+    data: Array<NotePublic>;
+    /**
+     * Related
+     */
+    related: Array<NotePublic>;
 };
 
 /**
@@ -1637,3 +1736,137 @@ export type llmReadStatusResponses = {
 };
 
 export type llmReadStatusResponse = llmReadStatusResponses[keyof llmReadStatusResponses];
+
+export type notesReadNotesData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query: {
+        level: NoteLevel;
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    url: '/api/v1/projects/{project_id}/notes/';
+};
+
+export type notesReadNotesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesReadNotesError = notesReadNotesErrors[keyof notesReadNotesErrors];
+
+export type notesReadNotesResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotesPublic;
+};
+
+export type notesReadNotesResponse = notesReadNotesResponses[keyof notesReadNotesResponses];
+
+export type notesCreateNoteData = {
+    body: NoteCreate;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/notes/';
+};
+
+export type notesCreateNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesCreateNoteError = notesCreateNoteErrors[keyof notesCreateNoteErrors];
+
+export type notesCreateNoteResponses = {
+    /**
+     * Successful Response
+     */
+    201: NotePublic;
+};
+
+export type notesCreateNoteResponse = notesCreateNoteResponses[keyof notesCreateNoteResponses];
+
+export type notesDeleteNoteData = {
+    body?: never;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/notes/{note_id}';
+};
+
+export type notesDeleteNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesDeleteNoteError = notesDeleteNoteErrors[keyof notesDeleteNoteErrors];
+
+export type notesDeleteNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type notesDeleteNoteResponse = notesDeleteNoteResponses[keyof notesDeleteNoteResponses];
+
+export type notesEditNoteData = {
+    body: NoteInput;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/notes/{note_id}';
+};
+
+export type notesEditNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesEditNoteError = notesEditNoteErrors[keyof notesEditNoteErrors];
+
+export type notesEditNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotePublic;
+};
+
+export type notesEditNoteResponse = notesEditNoteResponses[keyof notesEditNoteResponses];

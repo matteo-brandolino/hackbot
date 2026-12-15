@@ -9,6 +9,8 @@ from sqlmodel import Field, SQLModel
 
 from app import noise
 
+HUMAN = "human"
+
 
 def get_datetime_utc() -> datetime:
     return datetime.now(UTC)
@@ -273,6 +275,8 @@ class EndpointSummary(SQLModel):
     # Requests captured, repeated ones included.
     hits: int
     scope: EndpointScope
+    # On the endpoint and on its requests.
+    notes: int
 
 
 class AreaPublic(SQLModel):
@@ -281,6 +285,7 @@ class AreaPublic(SQLModel):
     host: str | None
     # Only files that are read: listed last.
     static: bool
+    notes: int
     endpoints: list[EndpointSummary]
 
 
@@ -289,6 +294,71 @@ class MapPublic(SQLModel):
     # In no area: theirs was deleted.
     loose: list[EndpointSummary]
     removed: list[EndpointSummary]
+
+
+# ---------------------------------------------------------------------------
+# Notes, at every level of a project. See app/notes.py.
+# ---------------------------------------------------------------------------
+
+
+class NoteLevel(StrEnum):
+    project = "project"
+    area = "area"
+    endpoint = "endpoint"
+    exchange = "exchange"
+
+
+class NoteInput(SQLModel):
+    # Markdown.
+    body: str = Field(max_length=100_000)
+
+    @field_validator("body")
+    @classmethod
+    def has_text(cls, value: str) -> str:
+        value = value.replace("\x00", "").strip()
+        if not value:
+            raise ValueError("Write something in the note")
+        return value
+
+
+class NoteCreate(NoteInput):
+    level: NoteLevel
+    target_id: uuid.UUID
+
+
+class Note(SQLModel, table=True):
+    __table_args__ = (Index("ix_note_target", "project_id", "level", "target_id"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    project_id: uuid.UUID = Field(foreign_key="project.id", ondelete="CASCADE")
+    level: NoteLevel = Field(sa_type=String(10))
+    # A row of the table of that level: no foreign key can say so, and the code
+    # that removes such rows has to move their notes first.
+    target_id: uuid.UUID
+    body: str
+    # "human", or the name of a model.
+    author: str = HUMAN
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+    edited_at: datetime | None = None
+
+
+class NotePublic(SQLModel):
+    id: uuid.UUID
+    level: NoteLevel
+    target_id: uuid.UUID
+    # What it is about, in words: the name of an area, the path of an endpoint.
+    target: str
+    body: str
+    author: str
+    created_at: datetime
+    edited_at: datetime | None
+
+
+class NotesPublic(SQLModel):
+    # On the thing itself, oldest first.
+    data: list[NotePublic]
+    # On what it contains, newest first. For a request: on its other captures.
+    related: list[NotePublic]
 
 
 class SuggestedArea(SQLModel):
@@ -429,6 +499,8 @@ class ExchangeSummary(ExchangeBase):
     position: int
     # How many times this request was captured.
     hits: int
+    # On any of its captures.
+    notes: int
 
 
 class ExchangesPublic(SQLModel):

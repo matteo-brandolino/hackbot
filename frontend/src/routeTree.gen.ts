@@ -16,6 +16,7 @@ import { Route as ProjectsProjectIdFilterRouteImport } from './routes/projects.$
 import { Route as ProjectsProjectIdScopeRouteImport } from './routes/projects.$projectId.scope'
 import { Route as ProjectsProjectIdWorkspaceIndexRouteImport } from './routes/projects.$projectId._workspace.index'
 import { Route as ProjectsProjectIdWorkspaceSuggestionsRouteImport } from './routes/projects.$projectId._workspace.suggestions'
+import { Route as ProjectsProjectIdWorkspaceAreasAreaIdRouteImport } from './routes/projects.$projectId._workspace.areas.$areaId'
 import { Route as ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport } from './routes/projects.$projectId._workspace.endpoints.$endpointId'
 import { Route as ProjectsProjectIdWorkspaceExchangesExchangeIdRouteImport } from './routes/projects.$projectId._workspace.exchanges.$exchangeId'
 
@@ -57,6 +58,12 @@ const ProjectsProjectIdWorkspaceSuggestionsRoute =
     path: '/suggestions',
     getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
   } as any)
+const ProjectsProjectIdWorkspaceAreasAreaIdRoute =
+  ProjectsProjectIdWorkspaceAreasAreaIdRouteImport.update({
+    id: '/areas/$areaId',
+    path: '/areas/$areaId',
+    getParentRoute: () => ProjectsProjectIdWorkspaceRoute,
+  } as any)
 const ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute =
   ProjectsProjectIdWorkspaceEndpointsEndpointIdRouteImport.update({
     id: '/endpoints/$endpointId',
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/areas/$areaId': typeof ProjectsProjectIdWorkspaceAreasAreaIdRoute
   '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
@@ -88,6 +96,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/areas/$areaId': typeof ProjectsProjectIdWorkspaceAreasAreaIdRoute
   '/projects/$projectId/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
@@ -100,6 +109,7 @@ export interface FileRoutesById {
   '/projects/$projectId/scope': typeof ProjectsProjectIdScopeRoute
   '/projects/$projectId/_workspace/suggestions': typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   '/projects/$projectId/_workspace/': typeof ProjectsProjectIdWorkspaceIndexRoute
+  '/projects/$projectId/_workspace/areas/$areaId': typeof ProjectsProjectIdWorkspaceAreasAreaIdRoute
   '/projects/$projectId/_workspace/endpoints/$endpointId': typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   '/projects/$projectId/_workspace/exchanges/$exchangeId': typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/scope'
     | '/projects/$projectId/suggestions'
     | '/projects/$projectId/'
+    | '/projects/$projectId/areas/$areaId'
     | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   fileRoutesByTo: FileRoutesByTo
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/scope'
     | '/projects/$projectId/suggestions'
     | '/projects/$projectId'
+    | '/projects/$projectId/areas/$areaId'
     | '/projects/$projectId/endpoints/$endpointId'
     | '/projects/$projectId/exchanges/$exchangeId'
   id:
@@ -134,6 +146,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/scope'
     | '/projects/$projectId/_workspace/suggestions'
     | '/projects/$projectId/_workspace/'
+    | '/projects/$projectId/_workspace/areas/$areaId'
     | '/projects/$projectId/_workspace/endpoints/$endpointId'
     | '/projects/$projectId/_workspace/exchanges/$exchangeId'
   fileRoutesById: FileRoutesById
@@ -197,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdWorkspaceSuggestionsRouteImport
       parentRoute: typeof ProjectsProjectIdWorkspaceRoute
     }
+    '/projects/$projectId/_workspace/areas/$areaId': {
+      id: '/projects/$projectId/_workspace/areas/$areaId'
+      path: '/areas/$areaId'
+      fullPath: '/projects/$projectId/areas/$areaId'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspaceAreasAreaIdRouteImport
+      parentRoute: typeof ProjectsProjectIdWorkspaceRoute
+    }
     '/projects/$projectId/_workspace/endpoints/$endpointId': {
       id: '/projects/$projectId/_workspace/endpoints/$endpointId'
       path: '/endpoints/$endpointId'
@@ -217,6 +237,7 @@ declare module '@tanstack/react-router' {
 interface ProjectsProjectIdWorkspaceRouteChildren {
   ProjectsProjectIdWorkspaceSuggestionsRoute: typeof ProjectsProjectIdWorkspaceSuggestionsRoute
   ProjectsProjectIdWorkspaceIndexRoute: typeof ProjectsProjectIdWorkspaceIndexRoute
+  ProjectsProjectIdWorkspaceAreasAreaIdRoute: typeof ProjectsProjectIdWorkspaceAreasAreaIdRoute
   ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute: typeof ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute
   ProjectsProjectIdWorkspaceExchangesExchangeIdRoute: typeof ProjectsProjectIdWorkspaceExchangesExchangeIdRoute
 }
@@ -226,6 +247,8 @@ const ProjectsProjectIdWorkspaceRouteChildren: ProjectsProjectIdWorkspaceRouteCh
     ProjectsProjectIdWorkspaceSuggestionsRoute:
       ProjectsProjectIdWorkspaceSuggestionsRoute,
     ProjectsProjectIdWorkspaceIndexRoute: ProjectsProjectIdWorkspaceIndexRoute,
+    ProjectsProjectIdWorkspaceAreasAreaIdRoute:
+      ProjectsProjectIdWorkspaceAreasAreaIdRoute,
     ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute:
       ProjectsProjectIdWorkspaceEndpointsEndpointIdRoute,
     ProjectsProjectIdWorkspaceExchangesExchangeIdRoute:

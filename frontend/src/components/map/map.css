@@ -56,6 +56,7 @@
 }
 .area-title {
   flex: 1;
+  overflow: hidden;
   min-width: 0;
   font-size: 15px;
   font-weight: 800;

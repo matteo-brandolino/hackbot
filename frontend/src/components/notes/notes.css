@@ -1,0 +1,266 @@
+/* A human note is green and solid. The AI's, when it comes, is amber and
+   dashed. */
+.nhead h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.notes {
+  padding-bottom: 32px;
+}
+.note {
+  margin: 14px 18px;
+  padding: 12px 14px;
+  border-radius: 11px;
+}
+.note.human {
+  background: #15241b;
+  border: 1px solid rgba(53, 179, 107, 0.4);
+}
+.nmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #a3b5ac;
+}
+.nmeta svg {
+  color: var(--green);
+}
+.nmeta strong {
+  color: var(--ink);
+}
+.ntarget {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+.nact {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.note .btn.ghost {
+  border-color: #35543f;
+  color: var(--ink-body);
+}
+.note .btn.ghost:hover {
+  border-color: var(--green);
+  color: var(--ink);
+}
+.nrelated {
+  margin-top: 26px;
+}
+.nrelated h3 {
+  margin: 0 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.noteform {
+  margin: 16px 18px;
+}
+.note .noteform {
+  margin: 0;
+}
+.noteform label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.noteform textarea {
+  display: block;
+  min-height: 84px;
+  max-height: 60vh;
+  resize: vertical;
+  field-sizing: content;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.noteform .problem,
+.note .problem {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+/* The Markdown of a note. */
+.ntext {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-body);
+  overflow-wrap: anywhere;
+}
+.ntext > :first-child {
+  margin-top: 0;
+}
+.ntext > :last-child {
+  margin-bottom: 0;
+}
+.ntext :is(p, ul, ol, pre, blockquote, table) {
+  margin: 0 0 9px;
+}
+.ntext :is(h1, h2, h3, h4, h5, h6) {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ntext :is(h1, h2) {
+  font-size: 15.5px;
+}
+.ntext strong {
+  color: var(--ink);
+}
+.ntext a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+.ntext ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+.ntext ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.ntext li:has(> input) {
+  margin-left: -18px;
+  list-style: none;
+}
+.ntext code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-center);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ntext pre {
+  overflow-x: auto;
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: var(--bg-center);
+}
+.ntext pre code {
+  padding: 0;
+  overflow-wrap: normal;
+}
+.ntext blockquote {
+  padding: 6px 11px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ntext table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.ntext :is(th, td) {
+  padding: 4px 9px;
+  border: 1px solid #35543f;
+  text-align: left;
+}
+
+/* Counts on the map and in the lists. */
+.notecount {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green);
+}
+:is(.stop, .xmeta) .notecount svg {
+  color: inherit;
+}
+.area .iconbtn.areanotes {
+  gap: 3px;
+  width: auto;
+  min-width: 28px;
+  text-decoration: none;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.areanotes:has(span) {
+  color: var(--green);
+}
+.areanotes[aria-current] {
+  background: #24304c;
+  color: var(--ink);
+}
+
+.areahead h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.areahead h1::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 6px;
+  margin-bottom: 12px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.endbody .areastops {
+  margin: 14px 0 0 -20px;
+}
+.areastops .stop::before {
+  background: var(--bg-center);
+}
+
+/* Without room for a third pane, the notes open over the rest. */
+.nclose,
+.nopen {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .main > .notes.open {
+    display: block;
+    position: fixed;
+    inset: 56px 0 0 auto;
+    z-index: 5;
+    width: min(400px, 100vw);
+    box-shadow: -18px 0 40px -16px rgba(0, 0, 0, 0.8);
+  }
+  .nclose {
+    display: inline-flex;
+    margin: -8px -8px -8px 0;
+  }
+  .nopen {
+    display: inline-flex;
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 4;
+    background: var(--bg-elev-2);
+    border-color: #43527a;
+    color: var(--ink);
+    box-shadow: var(--shadow-lift);
+  }
+  .area-count {
+    display: none;
+  }
+  .endbody,
+  .center.home,
+  .rail {
+    padding-bottom: 76px;
+  }
+}

@@ -6,7 +6,7 @@ Suite traffic over the official PortSwigger MCP server, reconstructs a navigable
 keeps human + AI notes attached to the exact evidence — all local-first and
 human-in-the-loop. See `PRODUCT.md` and `.scratch/phase-1-foundation/spec.md`.
 
-**Phase 1, up to ticket 06**: create projects and, optionally, give each one a
+**Phase 1, up to ticket 07**: create projects and, optionally, give each one a
 scope. Paste the program rules, let the local AI propose host and path patterns,
 correct them and confirm: only confirmed patterns take effect. Without a scope
 (e.g. a PortSwigger lab) nothing is marked in or out. **Sync Burp** imports the
@@ -14,7 +14,8 @@ proxy history, leaving out-of-scope traffic and noise in Burp, and each request
 opens with its raw request and response. The noise filter is editable per project.
 The **map** groups the traffic into endpoints (`/user/{id}`) and areas, which you
 can correct by hand; the local AI can suggest areas by purpose, for you to accept,
-rename or dismiss. No notes yet.
+rename or dismiss. You can write Markdown notes on
+the project, an area, an endpoint or a request. No AI notes yet.
 
 Scaffolded from the official [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)
 (MIT), trimmed to a local **no-auth** tool: no login/users/JWT/email, no

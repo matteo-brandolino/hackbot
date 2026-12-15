@@ -18,6 +18,7 @@ export type Line = {
   host: string | null
   colour: string
   static: boolean
+  notes: number
   endpoints: EndpointSummary[]
 }
 
@@ -33,6 +34,7 @@ export function linesOf(map: MapPublic): Line[] {
       host: null,
       colour: NEUTRAL,
       static: false,
+      notes: 0,
       endpoints: map.loose,
     })
   return lines

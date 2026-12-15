@@ -15,7 +15,15 @@ from sqlmodel import Session, col, delete, or_, select, update
 
 from app.core.db import engine
 from app.exclusion import is_data
-from app.models import Endpoint, Exchange, Exclusion, FunctionalArea, Project
+from app.models import (
+    Endpoint,
+    Exchange,
+    Exclusion,
+    FunctionalArea,
+    NoteLevel,
+    Project,
+)
+from app.notes import move_notes, targets_with_notes
 from app.paths import (
     STATIC,
     Location,
@@ -82,6 +90,7 @@ def _assign_traffic(
         if is_data(media_type) or not is_static(method, path):
             active.add((host, without_query(path)))
 
+    noted = targets_with_notes(session, project_id, NoteLevel.endpoint)
     target: dict[Location, Endpoint] = {}
     fixed: dict[str, list[Endpoint]] = defaultdict(list)
     for endpoint in endpoints:
@@ -115,7 +124,9 @@ def _assign_traffic(
                 if i is not None and i in obsolete and not obsolete[i].removed
             ]
             if merged:
-                endpoint = max(merged, key=lambda e: (e.placed, before[e.id]))
+                endpoint = max(
+                    merged, key=lambda e: (e.placed, e.id in noted, before[e.id])
+                )
                 del obsolete[endpoint.id]
             else:
                 endpoint = Endpoint(project_id=project_id, host=host, path="", key=b"")
@@ -144,8 +155,21 @@ def _assign_traffic(
         .where(col(Exchange.endpoint_id).is_not(None))
         .values(endpoint_id=None)
     )
+    for old in noted & obsolete.keys():
+        # The notes follow the requests.
+        heirs = Counter(
+            target[location].id
+            for location, exchange_ids in by_location.items()
+            for i in exchange_ids
+            if now[i] == old
+        )
+        if heirs:
+            move_notes(session, old, heirs.most_common(1)[0][0])
+            noted.discard(old)
     # The traffic may only be hidden by the filter: what was decided stays.
-    gone = {e.id for e in obsolete.values() if not (e.placed or e.removed)}
+    gone = {
+        e.id for e in obsolete.values() if not (e.placed or e.removed or e.id in noted)
+    }
     for endpoint in obsolete.values():
         if endpoint.id in gone:
             session.delete(endpoint)
@@ -207,6 +231,7 @@ def _assign_areas(
     session.flush()
 
     used = {e.area_id for e in endpoints}
+    used |= targets_with_notes(session, project_id, NoteLevel.area)
     unused = [
         a.id
         for a in areas
